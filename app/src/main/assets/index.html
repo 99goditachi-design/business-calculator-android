@@ -156,6 +156,7 @@
       </div>
       <div class="card">
         <h2>আগের হিসাব</h2>
+        <button id="clearHist" style="border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;margin-bottom:10px">সব হিসাব মুছুন</button>
         <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
         <ul class="hist" id="hist"></ul>
         <p class="empty" id="histEmpty">এখনো কোনো হিসাব হয়নি। উপরে সংখ্যা বসিয়ে = চাপ দিন।</p>
@@ -413,6 +414,7 @@
       pad.appendChild(b);
     });
   }
+  document.getElementById("clearHist").addEventListener("click", function(){ history = []; renderHist(); });
   function renderHist(){
     var ul = document.getElementById("hist"); ul.innerHTML = "";
     document.getElementById("histEmpty").style.display = history.length ? "none" : "";
