@@ -68,7 +68,15 @@
   .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
   .card h2{margin:0 0 4px;font-size:19px}
   .card .sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
-  .hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:168px;overflow-y:auto}
+  .hist-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .hist-head h2{margin:0}
+  .memrow{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .memkey{flex:1;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:12px;min-height:48px;font-size:17px;font-weight:700;cursor:pointer}
+  .memkey:active{transform:scale(.97)}
+  .memval{flex:1.4;text-align:right;font-weight:700;color:var(--muted);font-size:15px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hist button{width:100%;text-align:right;border:1px solid var(--line);background:var(--surface2);
     border-radius:12px;padding:10px 14px;min-height:48px}
   .hist .h-expr{display:block;color:var(--muted);font-size:14px}
@@ -147,20 +155,29 @@
   <!-- Calculator -->
   <section class="view active" id="view-calc">
     <div class="calc-grid">
+      <div class="card">
+        <div class="hist-head">
+          <h2>আগের হিসাব (History)</h2>
+          <button id="clearHist" style="border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600">সব হিসাব মুছুন</button>
+        </div>
+        <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
+        <div id="histTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700;text-align:right"></div>
+        <ul class="hist" id="hist"></ul>
+        <p class="empty" id="histEmpty">এখনো কোনো হিসাব হয়নি। নিচে সংখ্যা বসিয়ে = চাপ দিন।</p>
+      </div>
       <div>
         <div class="display" aria-live="polite">
           <div class="expr" id="expr">&nbsp;</div>
           <div class="result" id="result">০</div>
         </div>
+        <div class="memrow">
+          <button class="memkey" id="memClear">MC</button>
+          <button class="memkey" id="memRecall">MR</button>
+          <button class="memkey" id="memPlus">M+</button>
+          <button class="memkey" id="memMinus">M−</button>
+          <div class="memval" id="memVal">M = ০</div>
+        </div>
         <div class="pad" id="pad"></div>
-      </div>
-      <div class="card">
-        <h2>আগের হিসাব</h2>
-        <button id="clearHist" style="border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;margin-bottom:10px">সব হিসাব মুছুন</button>
-        <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
-        <div id="histTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700;text-align:right"></div>
-        <ul class="hist" id="hist"></ul>
-        <p class="empty" id="histEmpty">এখনো কোনো হিসাব হয়নি। উপরে সংখ্যা বসিয়ে = চাপ দিন।</p>
       </div>
     </div>
   </section>
@@ -317,12 +334,21 @@
     useBn = !useBn;
     document.getElementById("digitSample").textContent = useBn ? "১২৩" : "123";
     document.getElementById("digitLabel").textContent = useBn ? "বাংলা সংখ্যা" : "English সংখ্যা";
-    renderCalc(); renderHist(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
   });
 
   /* ---------- Calculator ---------- */
-  var expr = "", justEval = false, history = [];
+  var expr = "", justEval = false, history = [], memoryVal = 0;
+  try { memoryVal = parseFloat(localStorage.getItem("bc_memory") || "0") || 0; } catch(e) { memoryVal = 0; }
+  function saveMemory(){ try { localStorage.setItem("bc_memory", String(memoryVal)); } catch(e) {} }
+  function renderMemory(){
+    document.getElementById("memVal").textContent = "M = " + fmt(memoryVal);
+  }
+  function currentValue(){
+    if(!expr) return null;
+    try { return evaluate(expr); } catch(e) { return null; }
+  }
   try { history = JSON.parse(localStorage.getItem("bc_history") || "[]"); } catch(e) { history = []; }
   function saveHistory(){ try { localStorage.setItem("bc_history", JSON.stringify(history)); } catch(e) {} }
   var exprEl = document.getElementById("expr"), resultEl = document.getElementById("result");
@@ -419,6 +445,27 @@
     });
   }
   document.getElementById("clearHist").addEventListener("click", function(){ history = []; saveHistory(); renderHist(); });
+  document.getElementById("memPlus").addEventListener("click", function(){
+    var v = currentValue(); if(v === null){ toast("আগে হিসাব বসান"); return; }
+    memoryVal = Math.round((memoryVal + v) * 1e10) / 1e10;
+    saveMemory(); renderMemory(); justEval = true;
+    toast("M+ হয়েছে: M = " + fmt(memoryVal));
+  });
+  document.getElementById("memMinus").addEventListener("click", function(){
+    var v = currentValue(); if(v === null){ toast("আগে হিসাব বসান"); return; }
+    memoryVal = Math.round((memoryVal - v) * 1e10) / 1e10;
+    saveMemory(); renderMemory(); justEval = true;
+    toast("M− হয়েছে: M = " + fmt(memoryVal));
+  });
+  document.getElementById("memRecall").addEventListener("click", function(){
+    var v = String(Math.round(memoryVal * 1e10) / 1e10);
+    if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
+    else { expr = v; justEval = true; }
+    renderCalc();
+  });
+  document.getElementById("memClear").addEventListener("click", function(){
+    memoryVal = 0; saveMemory(); renderMemory(); toast("মেমোরি মুছে গেছে");
+  });
   function renderHist(){
     var ul = document.getElementById("hist"); ul.innerHTML = "";
     document.getElementById("histEmpty").style.display = history.length ? "none" : "";
