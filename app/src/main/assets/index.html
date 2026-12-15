@@ -434,7 +434,10 @@
       b.querySelector(".h-expr").textContent = displayExpr(h.expr) + " =";
       b.querySelector(".h-val").textContent = fmt(h.val);
       b.addEventListener("click", function(){
-        expr = String(Math.round(h.val * 1e10) / 1e10); justEval = true; renderCalc();
+        var v = String(Math.round(h.val * 1e10) / 1e10);
+        if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
+        else { expr = v; justEval = true; }
+        renderCalc();
       });
       li.appendChild(b); ul.appendChild(li);
     });
