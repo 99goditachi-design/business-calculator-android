@@ -226,6 +226,16 @@
         <div class="pad" id="pad"></div>
       </div>
     </div>
+    <div class="card" style="margin-top:16px">
+      <h2>📌 নাম দিয়ে সেভ করা হিসাব</h2>
+      <p class="sub">তিন-চারটা সংখ্যা যোগ করে নাম লিখে সেভ করুন — যেমন 500+300+200 = 1000, নাম “দোকান”। সেভ করা হিসাব অ্যাপের ভিতরেই থেকে যাবে। ফলাফলে চাপ দিলে আবার হিসাবে বসবে।</p>
+      <div class="field"><label for="saveName">হিসাবের নাম</label>
+        <div class="inwrap no-unit"><input id="saveName" placeholder="যেমন: দোকান / রহিম / আজকের খরচ" autocomplete="off"></div></div>
+      <button class="setbtn" id="saveSumBtn">📌 এই হিসাবটা নাম দিয়ে সেভ করুন</button>
+      <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
+      <ul class="hist" id="savedList"></ul>
+      <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
+    </div>
   </section>
 
   <!-- Profit -->
@@ -387,7 +397,7 @@
     useBn = !useBn;
     try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
     applyDigitLabel(); buzz();
-    renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
   });
 
@@ -542,6 +552,88 @@
       li.appendChild(b); ul.appendChild(li);
     });
   }
+  /* ---------- Named saved sums ---------- */
+  var savedSums = [];
+  try { savedSums = JSON.parse(localStorage.getItem("bc_saved") || "[]"); } catch(e) { savedSums = []; }
+  if(!Array.isArray(savedSums)) savedSums = [];
+  function saveSaved(){
+    try { localStorage.setItem("bc_saved", JSON.stringify(savedSums)); } catch(e) {}
+    if(window.__bcSync) window.__bcSync();
+  }
+  function savedText(){
+    var lines = ["নাম দিয়ে সেভ করা হিসাব:"];
+    if(savedSums.length){
+      var sum = 0;
+      savedSums.forEach(function(it){
+        sum += it.val;
+        lines.push(it.name + ": " + displayExpr(it.expr) + " = " + fmt(it.val));
+      });
+      lines.push("সেভ করা সব হিসাবের যোগফল = " + fmt(sum));
+    } else lines.push("(কোনো সেভ করা হিসাব নেই)");
+    return lines.join("\n");
+  }
+  function renderSaved(){
+    var ul = document.getElementById("savedList"); ul.innerHTML = "";
+    document.getElementById("savedEmpty").style.display = savedSums.length ? "none" : "";
+    var st = document.getElementById("savedTotal");
+    if(savedSums.length){
+      var sum = savedSums.reduce(function(a,it){ return a + it.val; }, 0);
+      st.style.display = "";
+      st.textContent = "সেভ করা সব হিসাবের যোগফল: " +
+        savedSums.map(function(it){ return fmt(it.val); }).join(" + ") +
+        " = " + fmt(sum);
+    } else st.style.display = "none";
+    savedSums.forEach(function(it, idx){
+      var li = document.createElement("li");
+      li.style.display = "flex"; li.style.gap = "8px"; li.style.alignItems = "stretch";
+      var b = document.createElement("button");
+      b.style.flex = "1";
+      b.innerHTML = '<span class="h-expr"></span><span class="h-val"></span>';
+      b.querySelector(".h-expr").textContent =
+        it.name + " — " + displayExpr(it.expr) + " =";
+      b.querySelector(".h-val").textContent = fmt(it.val);
+      b.addEventListener("pointerdown", function(e){
+        e.preventDefault(); buzz();
+        var v = String(Math.round(it.val * 1e10) / 1e10);
+        if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
+        else { expr = v; justEval = true; }
+        renderCalc();
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+      var del = document.createElement("button");
+      del.textContent = "🗑";
+      del.setAttribute("aria-label", "মুছুন");
+      del.style.cssText = "border:1px solid var(--line);background:var(--surface2);" +
+        "border-radius:12px;padding:0 14px;font-size:18px;cursor:pointer";
+      del.addEventListener("pointerdown", function(e){
+        e.preventDefault(); buzz();
+        savedSums.splice(idx, 1);
+        saveSaved(); renderSaved();
+        toast("সেভ করা হিসাব মুছে গেছে");
+      });
+      li.appendChild(b); li.appendChild(del); ul.appendChild(li);
+    });
+  }
+  document.getElementById("saveSumBtn").addEventListener("click", function(){
+    buzz();
+    var name = document.getElementById("saveName").value.trim();
+    var v = currentValue();
+    if(v === null || !isFinite(v)){
+      toast("আগে সংখ্যাগুলো যোগ করুন, যেমন 500+300+200");
+      return;
+    }
+    if(!name){
+      toast("হিসাবটার একটা নাম লিখুন");
+      document.getElementById("saveName").focus();
+      return;
+    }
+    savedSums.unshift({name:name, expr:expr,
+      val:Math.round(v * 1e10) / 1e10, at:Date.now()});
+    if(savedSums.length > 100) savedSums = savedSums.slice(0, 100);
+    saveSaved(); renderSaved();
+    document.getElementById("saveName").value = "";
+    toast("সেভ হয়েছে sir: " + name + " = " + fmt(v));
+  });
   document.addEventListener("keydown", function(e){
     if(!document.getElementById("view-calc").classList.contains("active")) return;
     if(/^[0-9.]$/.test(e.key)) press(e.key);
@@ -740,6 +832,7 @@
     history = []; saveHistory(); renderHist();
     memoryVal = 0; saveMemory(); renderMemory();
     dues = []; saveDues(); renderDue();
+    savedSums = []; saveSaved(); renderSaved();
     toast("সব ডেটা মুছে গেছে");
   });
   document.getElementById("setSendGmail").addEventListener("click", function(){
@@ -753,7 +846,7 @@
       });
       lines.push("সব হিসাবের যোগফল = " + fmt(sum));
     } else lines.push("(কোনো হিসাব নেই)");
-    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", dueText());
+    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", savedText(), "", dueText());
     var url = "mailto:?subject=" + encodeURIComponent("Personal Calculator হিসাব") +
       "&body=" + encodeURIComponent(lines.join("\n"));
     window.location.href = url;
@@ -761,7 +854,7 @@
   function backupData(){
     return {
       app: "Personal Calculator", v: 1,
-      history: history, memory: memoryVal, dues: dues,
+      history: history, memory: memoryVal, dues: dues, saved: savedSums,
       digits: useBn ? "bn" : "en"
     };
   }
@@ -777,7 +870,7 @@
       history.forEach(function(h){ sum += h.val; lines.push(displayExpr(h.expr) + " = " + fmt(h.val)); });
       lines.push("সব হিসাবের যোগফল = " + fmt(sum));
     } else lines.push("(কোনো হিসাব নেই)");
-    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", dueText(), "",
+    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", savedText(), "", dueText(), "",
       "নিচের অংশটা মুছবেন না — এটা দিয়েই backup ফিরিয়ে আনা যাবে:",
       "---BACKUP DATA---",
       JSON.stringify(backupData()),
@@ -817,10 +910,14 @@
     dues = Array.isArray(data.dues) ? data.dues.filter(function(d){
       return d && typeof d.name === "string" && isFinite(d.due);
     }) : [];
+    savedSums = Array.isArray(data.saved) ? data.saved.filter(function(it){
+      return it && typeof it.name === "string" &&
+        typeof it.expr === "string" && isFinite(it.val);
+    }).slice(0, 100) : savedSums;
     useBn = data.digits === "bn";
     try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
-    saveHistory(); saveMemory(); saveDues(); applyDigitLabel();
-    renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    saveHistory(); saveMemory(); saveDues(); saveSaved(); applyDigitLabel();
+    renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
     document.getElementById("restoreText").value = "";
     toast("Backup ফিরে এসেছে sir");
@@ -848,7 +945,7 @@
       fields[id] = document.getElementById(id).value;
     });
     return { app:"Personal Calculator", v:2, history:history,
-      memory:memoryVal, dues:dues, digits: useBn ? "bn" : "en", fields:fields };
+      memory:memoryVal, dues:dues, saved:savedSums, digits: useBn ? "bn" : "en", fields:fields };
   }
   function applyState(data){
     if(!data || data.app !== "Personal Calculator") return false;
@@ -860,14 +957,18 @@
     dues = Array.isArray(data.dues) ? data.dues.filter(function(d){
       return d && typeof d.name === "string" && isFinite(d.due);
     }) : [];
+    if(Array.isArray(data.saved)) savedSums = data.saved.filter(function(it){
+      return it && typeof it.name === "string" &&
+        typeof it.expr === "string" && isFinite(it.val);
+    }).slice(0, 100);
     useBn = data.digits === "bn";
     try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
     if(data.fields) FIELD_IDS.forEach(function(id){
       if(typeof data.fields[id] === "string")
         document.getElementById(id).value = data.fields[id];
     });
-    saveHistory(); saveMemory(); saveDues(); applyDigitLabel();
-    renderCalc(); renderHist(); renderMemory();
+    saveHistory(); saveMemory(); saveDues(); saveSaved(); applyDigitLabel();
+    renderCalc(); renderHist(); renderMemory(); renderSaved();
     calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
     applyingSync = false;
@@ -1042,7 +1143,7 @@
   }
 
   buildPad(); buildChips();
-  renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+  renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
 })();
 </script>
 </body>
