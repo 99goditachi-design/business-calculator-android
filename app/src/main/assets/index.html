@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ব্যবসার ক্যালকুলেটর</title>
+<style>
+  :root{
+    --bg:#e9f0ec; --surface:#ffffff; --surface2:#f2f7f4; --ink:#12241b; --muted:#5c7166;
+    --line:#d7e3dc; --accent:#0b7a55; --accent-ink:#ffffff; --accent-soft:#e0f2e9;
+    --amber:#b45309; --amber-soft:#fdf0dd; --red:#b3261e; --red-soft:#fbe7e5;
+    --panel:#0d2b20; --panel-ink:#eafff4; --panel-muted:#8fc7ae;
+    --key:#ffffff; --key-op:#e0f2e9; --shadow:0 10px 28px rgba(13,43,32,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1410; --surface:#14211b; --surface2:#1a2a22; --ink:#e8f3ec; --muted:#9db5a8;
+      --line:#26392f; --accent:#2fbf8f; --accent-ink:#06231a; --accent-soft:#173a2d;
+      --amber:#f0b35e; --amber-soft:#3a2c15; --red:#ff9d94; --red-soft:#3d1d1a;
+      --panel:#071a12; --panel-ink:#eafff4; --panel-muted:#7fb89c;
+      --key:#1a2a22; --key-op:#173a2d; --shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 14px 28px}
+  @media (min-width:900px){ .wrap{max-width:980px} }
+
+  /* Tabs */
+  .topbar{display:flex;gap:10px;align-items:stretch;margin-bottom:14px}
+  .tabs{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--surface);
+    border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:var(--shadow)}
+  .tab{border:0;background:transparent;border-radius:11px;min-height:52px;padding:6px 2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    font-size:15px;font-weight:600;color:var(--muted);line-height:1.15}
+  .tab .ic{font-size:19px;line-height:1}
+  .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+  .digits{border:1px solid var(--line);background:var(--surface);border-radius:16px;box-shadow:var(--shadow);
+    min-width:64px;padding:6px 8px;font-size:13px;font-weight:600;color:var(--muted);line-height:1.3}
+  .digits b{display:block;font-size:17px;color:var(--ink)}
+
+  .view{display:none}
+  .view.active{display:block}
+
+  /* Calculator */
+  .calc-grid{display:grid;gap:14px}
+  @media (min-width:900px){ .calc-grid{grid-template-columns:1.25fr .75fr;align-items:start} }
+  .display{background:var(--panel);color:var(--panel-ink);border-radius:20px;padding:20px 18px 16px;
+    min-height:128px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:var(--shadow)}
+  .expr{font-size:19px;color:var(--panel-muted);min-height:26px;word-break:break-all;text-align:right}
+  .result{font-size:clamp(36px,9vw,52px);font-weight:700;line-height:1.15;text-align:right;word-break:break-all}
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+  .key{border:1px solid var(--line);background:var(--key);border-radius:16px;min-height:64px;
+    font-size:24px;font-weight:600;box-shadow:0 2px 6px rgba(13,43,32,.06)}
+  .key:active{transform:scale(.97)}
+  .key.op{background:var(--key-op);color:var(--accent)}
+  .key.eq{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .key.clear{color:var(--red)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:19px}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
+  .hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .hist button{width:100%;text-align:right;border:1px solid var(--line);background:var(--surface2);
+    border-radius:12px;padding:10px 14px;min-height:48px}
+  .hist .h-expr{display:block;color:var(--muted);font-size:14px}
+  .hist .h-val{display:block;font-size:20px;font-weight:700}
+  .empty{color:var(--muted);font-size:15px;margin:0;line-height:1.6}
+
+  /* Forms */
+  .form-grid{display:grid;gap:14px}
+  @media (min-width:900px){ .form-grid{grid-template-columns:1fr 1fr;align-items:start} }
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+  .field .hint{font-size:13px;color:var(--muted);font-weight:400}
+  .inwrap{position:relative}
+  .inwrap .unit{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;pointer-events:none}
+  .inwrap input{width:100%;min-height:56px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface2);
+    padding:10px 14px 10px 40px;font-size:21px;font-weight:600;text-align:right;outline:none}
+  .inwrap input:focus{border-color:var(--accent)}
+  .inwrap.no-unit input{padding-left:14px;text-align:left;font-size:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;min-height:40px;
+    padding:6px 16px;font-weight:600;font-size:15px}
+  .chip.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+
+  .summary{border-radius:16px;padding:16px;background:var(--accent-soft);margin-bottom:14px}
+  .summary.loss{background:var(--red-soft)}
+  .summary .s-label{font-size:15px;font-weight:600;color:var(--muted)}
+  .summary .s-big{font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.25}
+  .rows{display:grid;gap:0}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-top:1px dashed var(--line);font-size:16px}
+  .row:first-child{border-top:0}
+  .row .r-label{color:var(--muted)}
+  .row .r-val{font-weight:700;text-align:right;white-space:nowrap}
+  .pos{color:var(--accent)} .neg{color:var(--red)}
+
+  .btn{border:0;border-radius:14px;min-height:54px;padding:12px 18px;font-size:17px;font-weight:700;width:100%}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.ghost{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .note{font-size:13.5px;color:var(--muted);line-height:1.6;margin:10px 2px 0}
+
+  /* Baki list */
+  .due-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .due-item{border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:12px 14px;
+    display:flex;gap:12px;align-items:center}
+  .due-item .who{flex:1;min-width:0}
+  .due-item .name{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+  .due-item .meta{color:var(--muted);font-size:13.5px;line-height:1.5}
+  .due-item .amt{font-weight:800;font-size:19px;white-space:nowrap}
+  .del{border:1px solid var(--line);background:var(--surface);color:var(--red);border-radius:10px;
+    min-width:44px;min-height:44px;font-size:18px}
+  .total-bar{display:flex;justify-content:space-between;align-items:center;background:var(--panel);
+    color:var(--panel-ink);border-radius:16px;padding:16px;margin-top:14px}
+  .total-bar .t-label{font-size:15px;color:var(--panel-muted)}
+  .total-bar .t-val{font-size:26px;font-weight:800}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--panel);color:var(--panel-ink);padding:12px 20px;border-radius:999px;font-weight:600;
+    opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} .key:active{transform:none} }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="topbar">
+    <nav class="tabs" role="tablist" aria-label="হিসাবের ধরন">
+      <button class="tab" role="tab" aria-selected="true" data-view="calc"><span class="ic">🧮</span>ক্যালকুলেটর</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="profit"><span class="ic">📈</span>লাভ</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="discount"><span class="ic">🏷️</span>ছাড়</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
+    </nav>
+    <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">১২৩</b><span id="digitLabel">বাংলা সংখ্যা</span></button>
+  </div>
+
+  <!-- Calculator -->
+  <section class="view active" id="view-calc">
+    <div class="calc-grid">
+      <div>
+        <div class="display" aria-live="polite">
+          <div class="expr" id="expr">&nbsp;</div>
+          <div class="result" id="result">০</div>
+        </div>
+        <div class="pad" id="pad"></div>
+      </div>
+      <div class="card">
+        <h2>আগের হিসাব</h2>
+        <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
+        <ul class="hist" id="hist"></ul>
+        <p class="empty" id="histEmpty">এখনো কোনো হিসাব হয়নি। উপরে সংখ্যা বসিয়ে = চাপ দিন।</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profit -->
+  <section class="view" id="view-profit">
+    <div class="form-grid">
+      <div class="card">
+        <h2>লাভের হিসাব</h2>
+        <p class="sub">কেনা দাম আর বিক্রির দাম বসালেই লাভ বা ক্ষতি বেরিয়ে আসবে।</p>
+        <div class="field"><label for="pCost">কেনা দাম <span class="hint">(প্রতি পিস)</span></label>
+          <div class="inwrap"><span class="unit">৳</span><input id="pCost" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="pSell">বিক্রির দাম <span class="hint">(প্রতি পিস)</span></label>
+          <div class="inwrap"><span class="unit">৳</span><input id="pSell" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="pQty">পরিমাণ <span class="hint">(পিস)</span></label>
+          <div class="inwrap"><span class="unit">#</span><input id="pQty" inputmode="decimal" placeholder="১" autocomplete="off"></div></div>
+        <div class="field"><label for="pExtra">অন্য খরচ <span class="hint">(পরিবহন, প্যাকিং ইত্যাদি — মোট)</span></label>
+          <div class="inwrap"><span class="unit">৳</span><input id="pExtra" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="pWant">কাঙ্ক্ষিত লাভ <span class="hint">(শতকরা — বিক্রির দাম জানতে)</span></label>
+          <div class="inwrap"><span class="unit">%</span><input id="pWant" inputmode="decimal" placeholder="যেমন ২০" autocomplete="off"></div></div>
+      </div>
+      <div class="card">
+        <div class="summary" id="pSummary">
+          <div class="s-label" id="pSumLabel">মোট লাভ</div>
+          <div class="s-big" id="pSumBig">৳০</div>
+        </div>
+        <div class="rows" id="pRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Discount -->
+  <section class="view" id="view-discount">
+    <div class="form-grid">
+      <div class="card">
+        <h2>ছাড়ের হিসাব</h2>
+        <p class="sub">আসল দাম আর ছাড়ের শতকরা বসালে ক্রেতা কত দেবেন তা জানা যাবে।</p>
+        <div class="field"><label for="dPrice">আসল দাম <span class="hint">(প্রতি পিস)</span></label>
+          <div class="inwrap"><span class="unit">৳</span><input id="dPrice" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="dPct">ছাড় <span class="hint">(শতকরা)</span></label>
+          <div class="inwrap"><span class="unit">%</span><input id="dPct" inputmode="decimal" placeholder="০" autocomplete="off"></div>
+          <div class="chips" id="dChips"></div></div>
+        <div class="field"><label for="dQty">পরিমাণ <span class="hint">(পিস)</span></label>
+          <div class="inwrap"><span class="unit">#</span><input id="dQty" inputmode="decimal" placeholder="১" autocomplete="off"></div></div>
+      </div>
+      <div class="card">
+        <div class="summary">
+          <div class="s-label">ক্রেতা মোট দেবেন</div>
+          <div class="s-big" id="dSumBig">৳০</div>
+        </div>
+        <div class="rows" id="dRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Baki -->
+  <section class="view" id="view-baki">
+    <div class="form-grid">
+      <div class="card">
+        <h2>বাকির হিসাব</h2>
+        <p class="sub">আগের বাকি আর আজকের বিল যোগ করে, জমা টাকা বাদ দিলে নতুন বাকি বেরোবে।</p>
+        <div class="field"><label for="bName">কাস্টমারের নাম</label>
+          <div class="inwrap no-unit"><input id="bName" placeholder="নাম লিখুন" autocomplete="off"></div></div>
+        <div class="field"><label for="bPrev">আগের বাকি</label>
+          <div class="inwrap"><span class="unit">৳</span><input id="bPrev" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="bBill">আজকের বিল</label>
+          <div class="inwrap"><span class="unit">৳</span><input id="bBill" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="field"><label for="bPaid">জমা দিলেন</label>
+          <div class="inwrap"><span class="unit">৳</span><input id="bPaid" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
+        <div class="summary" id="bSummary" style="margin-top:16px">
+          <div class="s-label" id="bSumLabel">নতুন বাকি</div>
+          <div class="s-big" id="bSumBig">৳০</div>
+        </div>
+        <button class="btn primary" id="bAdd">তালিকায় যোগ করুন</button>
+        <p class="note">তালিকাটি শুধু এই সেশনে থাকবে। হিসাব রেখে দিতে চাইলে নিচ থেকে ডাউনলোড বা কপি করে রাখুন।</p>
+      </div>
+      <div class="card">
+        <h2>বাকির তালিকা</h2>
+        <p class="sub">কার কাছে কত বাকি, এক নজরে।</p>
+        <ul class="due-list" id="dueList"></ul>
+        <p class="empty" id="dueEmpty">তালিকা খালি। বাঁয়ের হিসাবটা করে “তালিকায় যোগ করুন” চাপ দিন।</p>
+        <div class="total-bar" id="dueTotal" hidden>
+          <span class="t-label">মোট বাকি</span><span class="t-val" id="dueTotalVal">৳০</span>
+        </div>
+        <div class="btnrow" id="dueActions" hidden>
+          <button class="btn ghost" id="dueCopy">কপি করুন</button>
+          <button class="btn ghost" id="dueDownload">ডাউনলোড</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var BN = "০১২৩৪৫৬৭৮৯";
+  var useBn = true;
+
+  function localize(s){
+    s = String(s);
+    if(!useBn) return s;
+    return s.replace(/[0-9]/g, function(d){ return BN[+d]; });
+  }
+  function normalize(s){
+    return String(s||"")
+      .replace(/[০-৯]/g, function(d){ return String(BN.indexOf(d)); })
+      .replace(/,/g,"").trim();
+  }
+  function num(id){
+    var v = parseFloat(normalize(document.getElementById(id).value));
+    return isFinite(v) ? v : 0;
+  }
+  function fmt(n, dec){
+    if(!isFinite(n)) return "—";
+    var neg = n < 0; n = Math.abs(n);
+    var rounded = Math.round(n * 100) / 100;
+    var parts = rounded.toFixed(dec != null ? dec : (rounded % 1 === 0 ? 0 : 2)).split(".");
+    var int = parts[0], out = "";
+    // lakh-style grouping: last 3, then pairs
+    if(int.length > 3){
+      out = int.slice(-3); int = int.slice(0,-3);
+      while(int.length > 2){ out = int.slice(-2) + "," + out; int = int.slice(0,-2); }
+      out = int + "," + out;
+    } else out = int;
+    var s = (neg ? "-" : "") + out + (parts[1] ? "." + parts[1] : "");
+    return localize(s);
+  }
+  function taka(n){ return (n < 0 ? "-৳" : "৳") + fmt(Math.abs(n)); }
+  function pct(n){ return fmt(n) + "%"; }
+
+  var toastEl = document.getElementById("toast"), toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------- Tabs ---------- */
+  var tabs = document.querySelectorAll(".tab");
+  tabs.forEach(function(t){
+    t.addEventListener("click", function(){
+      tabs.forEach(function(x){ x.setAttribute("aria-selected","false"); });
+      t.setAttribute("aria-selected","true");
+      document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+      document.getElementById("view-" + t.dataset.view).classList.add("active");
+    });
+  });
+
+  /* ---------- Digit toggle ---------- */
+  document.getElementById("digitToggle").addEventListener("click", function(){
+    useBn = !useBn;
+    document.getElementById("digitSample").textContent = useBn ? "১২৩" : "123";
+    document.getElementById("digitLabel").textContent = useBn ? "বাংলা সংখ্যা" : "English সংখ্যা";
+    renderCalc(); renderHist(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    buildPad(); buildChips();
+  });
+
+  /* ---------- Calculator ---------- */
+  var expr = "", justEval = false, history = [];
+  var exprEl = document.getElementById("expr"), resultEl = document.getElementById("result");
+
+  function tokenize(s){
+    var toks = [], i = 0;
+    while(i < s.length){
+      var c = s[i];
+      if(/[0-9.]/.test(c)){
+        var j = i; while(j < s.length && /[0-9.]/.test(s[j])) j++;
+        toks.push({t:"n", v:parseFloat(s.slice(i,j))}); i = j;
+      } else if("+-×÷%".indexOf(c) >= 0){ toks.push({t:c}); i++; }
+      else i++;
+    }
+    return toks;
+  }
+  function evaluate(s){
+    var toks = tokenize(s), pos = 0;
+    function peek(){ return toks[pos]; }
+    function factor(){
+      var tk = peek(); if(!tk) throw 0;
+      if(tk.t === "-"){ pos++; return -factor(); }
+      if(tk.t === "+"){ pos++; return factor(); }
+      if(tk.t !== "n" || !isFinite(tk.v)) throw 0;
+      pos++; var v = tk.v;
+      while(peek() && peek().t === "%"){ pos++; v = v / 100; }
+      return v;
+    }
+    function term(){
+      var v = factor();
+      while(peek() && (peek().t === "×" || peek().t === "÷")){
+        var op = toks[pos++].t, r = factor();
+        v = op === "×" ? v * r : v / r;
+      }
+      return v;
+    }
+    var v = term();
+    while(peek() && (peek().t === "+" || peek().t === "-")){
+      var op = toks[pos++].t, r = term();
+      v = op === "+" ? v + r : v - r;
+    }
+    if(pos < toks.length || !isFinite(v)) throw 0;
+    return v;
+  }
+  function displayExpr(s){ return localize(s.replace(/\*/g,"×").replace(/\//g,"÷")); }
+  function renderCalc(){
+    exprEl.innerHTML = expr ? displayExpr(expr) : "&nbsp;";
+    if(!expr){ resultEl.textContent = localize("0"); return; }
+    try{ resultEl.textContent = fmt(evaluate(expr)); }
+    catch(e){ resultEl.textContent = displayExpr(expr); }
+  }
+  function press(k){
+    if(k === "AC"){ expr = ""; justEval = false; }
+    else if(k === "⌫"){ expr = expr.slice(0,-1); justEval = false; }
+    else if(k === "="){
+      if(!expr) return;
+      try{
+        var v = evaluate(expr);
+        history.unshift({expr:expr, val:v});
+        if(history.length > 12) history.pop();
+        expr = String(Math.round(v * 1e10) / 1e10);
+        justEval = true; renderHist();
+      }catch(e){ toast("হিসাবটা ঠিকমতো বসেনি"); return; }
+    }
+    else if("+-×÷".indexOf(k) >= 0){
+      if(!expr && k !== "-") return;
+      if(/[+\-×÷]$/.test(expr)) expr = expr.slice(0,-1);
+      expr += k; justEval = false;
+    }
+    else if(k === "%"){ if(expr && /[0-9]$/.test(expr)) expr += "%"; }
+    else if(k === "."){
+      var seg = expr.split(/[+\-×÷]/).pop();
+      if(seg.indexOf(".") >= 0) return;
+      if(justEval){ expr = "0."; justEval = false; }
+      else expr += (seg === "" ? "0." : ".");
+    }
+    else { // digit or 00
+      if(justEval){ expr = ""; justEval = false; }
+      if(expr === "0" && k !== "00") expr = k; else expr += k;
+    }
+    renderCalc();
+  }
+  function buildPad(){
+    var keys = ["AC","⌫","%","÷","7","8","9","×","4","5","6","-","1","2","3","+","00","0",".","="];
+    var pad = document.getElementById("pad"); pad.innerHTML = "";
+    keys.forEach(function(k){
+      var b = document.createElement("button");
+      b.className = "key" + (k === "=" ? " eq" : "÷×-+%".indexOf(k) >= 0 ? " op" : k === "AC" || k === "⌫" ? " clear" : "");
+      b.textContent = localize(k);
+      b.setAttribute("aria-label", k);
+      b.addEventListener("click", function(){ press(k); });
+      pad.appendChild(b);
+    });
+  }
+  function renderHist(){
+    var ul = document.getElementById("hist"); ul.innerHTML = "";
+    document.getElementById("histEmpty").style.display = history.length ? "none" : "";
+    history.forEach(function(h){
+      var li = document.createElement("li"), b = document.createElement("button");
+      b.innerHTML = '<span class="h-expr"></span><span class="h-val"></span>';
+      b.querySelector(".h-expr").textContent = displayExpr(h.expr) + " =";
+      b.querySelector(".h-val").textContent = fmt(h.val);
+      b.addEventListener("click", function(){
+        expr = String(Math.round(h.val * 1e10) / 1e10); justEval = true; renderCalc();
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    if(!document.getElementById("view-calc").classList.contains("active")) return;
+    if(/^[0-9.]$/.test(e.key)) press(e.key);
+    else if(e.key === "+" || e.key === "-" || e.key === "%") press(e.key);
+    else if(e.key === "*" || e.key === "x") press("×");
+    else if(e.key === "/"){ e.preventDefault(); press("÷"); }
+    else if(e.key === "Enter" || e.key === "=") press("=");
+    else if(e.key === "Backspace") press("⌫");
+    else if(e.key === "Escape") press("AC");
+  });
+
+  /* ---------- Shared row renderer ---------- */
+  function rows(elId, list){
+    var el = document.getElementById(elId); el.innerHTML = "";
+    list.forEach(function(r){
+      var d = document.createElement("div"); d.className = "row";
+      var a = document.createElement("span"); a.className = "r-label"; a.textContent = r[0];
+      var b = document.createElement("span"); b.className = "r-val" + (r[2] ? " " + r[2] : ""); b.textContent = r[1];
+      d.appendChild(a); d.appendChild(b); el.appendChild(d);
+    });
+  }
+
+  /* ---------- Profit ---------- */
+  function calcProfit(){
+    var cost = num("pCost"), sell = num("pSell"), qty = num("pQty") || 1,
+        extra = num("pExtra"), want = num("pWant");
+    var totalCost = cost * qty + extra, totalSell = sell * qty;
+    var profit = totalSell - totalCost;
+    var perPiece = sell - cost - (qty ? extra / qty : 0);
+    var sum = document.getElementById("pSummary");
+    sum.classList.toggle("loss", profit < 0);
+    document.getElementById("pSumLabel").textContent =
+      profit < 0 ? "মোট ক্ষতি" : "মোট লাভ";
+    document.getElementById("pSumBig").textContent = taka(Math.abs(profit));
+    var list = [
+      ["মোট খরচ (" + fmt(qty) + " পিস" + (extra ? " + অন্য খরচ" : "") + ")", taka(totalCost)],
+      ["মোট বিক্রি", taka(totalSell)],
+      ["প্রতি পিসে " + (perPiece < 0 ? "ক্ষতি" : "লাভ"), taka(Math.abs(perPiece)), perPiece < 0 ? "neg" : "pos"],
+      ["খরচের ওপর লাভের হার", totalCost ? pct(profit / totalCost * 100) : "—", profit < 0 ? "neg" : "pos"],
+      ["বিক্রির ওপর মার্জিন", totalSell ? pct(profit / totalSell * 100) : "—"]
+    ];
+    if(want && cost){
+      list.push([fmt(want) + "% লাভে বিক্রির দাম (প্রতি পিস)", taka(cost * (1 + want / 100)), "pos"]);
+    }
+    rows("pRows", list);
+  }
+
+  /* ---------- Discount ---------- */
+  function calcDiscount(){
+    var price = num("dPrice"), p = Math.min(Math.max(num("dPct"), 0), 100), qty = num("dQty") || 1;
+    var off = price * p / 100, pay = price - off;
+    document.getElementById("dSumBig").textContent = taka(pay * qty);
+    rows("dRows", [
+      ["ছাড়ের পর দাম (প্রতি পিস)", taka(pay)],
+      ["প্রতি পিসে ছাড়", taka(off), "pos"],
+      ["মোট আসল দাম (" + fmt(qty) + " পিস)", taka(price * qty)],
+      ["মোট ছাড় পেলেন", taka(off * qty), "pos"]
+    ]);
+    document.querySelectorAll("#dChips .chip").forEach(function(c){
+      c.classList.toggle("on", parseFloat(c.dataset.p) === num("dPct"));
+    });
+  }
+  function buildChips(){
+    var wrap = document.getElementById("dChips"); wrap.innerHTML = "";
+    [5,10,15,20,25,50].forEach(function(p){
+      var b = document.createElement("button");
+      b.className = "chip"; b.dataset.p = p; b.textContent = localize(p) + "%";
+      b.addEventListener("click", function(){
+        document.getElementById("dPct").value = p; calcDiscount();
+      });
+      wrap.appendChild(b);
+    });
+    calcDiscount();
+  }
+
+  /* ---------- Baki ---------- */
+  var dues = [];
+  try { dues = JSON.parse(localStorage.getItem("bc_dues") || "[]"); } catch(e) { dues = []; }
+  function saveDues(){ try { localStorage.setItem("bc_dues", JSON.stringify(dues)); } catch(e){} }
+  function bakiDue(){ return num("bPrev") + num("bBill") - num("bPaid"); }
+  function calcBaki(){
+    var due = bakiDue(), sum = document.getElementById("bSummary");
+    sum.classList.toggle("loss", due < 0);
+    document.getElementById("bSumLabel").textContent =
+      due < 0 ? "অগ্রিম জমা (ফেরত পাবেন)" : "নতুন বাকি";
+    document.getElementById("bSumBig").textContent = taka(Math.abs(due));
+  }
+  function renderDue(){
+    var ul = document.getElementById("dueList"); ul.innerHTML = "";
+    document.getElementById("dueEmpty").style.display = dues.length ? "none" : "";
+    document.getElementById("dueTotal").hidden = !dues.length;
+    document.getElementById("dueActions").hidden = !dues.length;
+    var total = 0;
+    dues.forEach(function(d, i){
+      total += d.due;
+      var li = document.createElement("li"); li.className = "due-item";
+      var who = document.createElement("div"); who.className = "who";
+      var nm = document.createElement("div"); nm.className = "name"; nm.textContent = d.name;
+      var meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = "আগের " + taka(d.prev) + " · বিল " + taka(d.bill) + " · জমা " + taka(d.paid);
+      who.appendChild(nm); who.appendChild(meta);
+      var amt = document.createElement("div");
+      amt.className = "amt " + (d.due < 0 ? "pos" : "neg");
+      amt.textContent = (d.due < 0 ? "অগ্রিম " : "") + taka(Math.abs(d.due));
+      var del = document.createElement("button");
+      del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", d.name + " মুছুন");
+      del.addEventListener("click", function(){ dues.splice(i,1); saveDues(); renderDue(); });
+      li.appendChild(who); li.appendChild(amt); li.appendChild(del);
+      ul.appendChild(li);
+    });
+    document.getElementById("dueTotalVal").textContent = taka(total);
+  }
+  document.getElementById("bAdd").addEventListener("click", function(){
+    var name = document.getElementById("bName").value.trim();
+    if(!name){ toast("আগে কাস্টমারের নাম লিখুন"); document.getElementById("bName").focus(); return; }
+    dues.unshift({ name:name, prev:num("bPrev"), bill:num("bBill"), paid:num("bPaid"), due:bakiDue() });
+    saveDues();
+    ["bName","bPrev","bBill","bPaid"].forEach(function(id){ document.getElementById(id).value = ""; });
+    calcBaki(); renderDue();
+    toast(name + " — তালিকায় যোগ হয়েছে");
+  });
+  function dueText(){
+    var lines = ["বাকির তালিকা", "----------------"];
+    var total = 0;
+    dues.forEach(function(d){
+      total += d.due;
+      lines.push(d.name + " : " + (d.due < 0 ? "অগ্রিম " : "বাকি ") + taka(Math.abs(d.due)) +
+        " (আগের " + taka(d.prev) + ", বিল " + taka(d.bill) + ", জমা " + taka(d.paid) + ")");
+    });
+    lines.push("----------------");
+    lines.push("মোট বাকি : " + taka(total));
+    return lines.join("\n");
+  }
+  document.getElementById("dueCopy").addEventListener("click", function(){
+    var text = dueText();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(
+        function(){ toast("হিসাব কপি হয়েছে"); },
+        function(){ toast("কপি করা যায়নি — ডাউনলোড করে রাখুন"); });
+    } else toast("কপি করা যায়নি — ডাউনলোড করে রাখুন");
+  });
+  document.getElementById("dueDownload").addEventListener("click", function(){
+    var blob = new Blob(["\ufeff" + dueText()], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "bakir-hisab.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast("হিসাব ডাউনলোড হয়েছে");
+  });
+
+  /* ---------- Wire inputs ---------- */
+  ["pCost","pSell","pQty","pExtra","pWant"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", calcProfit);
+  });
+  ["dPrice","dPct","dQty"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", calcDiscount);
+  });
+  ["bPrev","bBill","bPaid"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", calcBaki);
+  });
+
+  buildPad(); buildChips();
+  renderCalc(); renderHist(); calcProfit(); calcBaki(); renderDue();
+})();
+</script>
+</body>
+</html>
