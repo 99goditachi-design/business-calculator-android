@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import android.widget.Toast
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -50,8 +53,41 @@ class MainActivity : Activity() {
         settings.databaseEnabled = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
 
+        webView.addJavascriptInterface(PopupBridge(), "Android")
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    inner class PopupBridge {
+        @JavascriptInterface
+        fun startPopup() {
+            runOnUiThread {
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Pop-up-এর জন্য অনুমতি দিন, তারপর আবার Pop-up চাপুন",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + packageName)
+                            )
+                        )
+                    } catch (e: Exception) {
+                    }
+                } else {
+                    startService(Intent(this@MainActivity, PopupService::class.java))
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Pop-up calculator চালু হয়েছে",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    moveTaskToBack(true)
+                }
+            }
+        }
     }
 
     override fun onBackPressed() {
