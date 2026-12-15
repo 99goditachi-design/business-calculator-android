@@ -31,6 +31,14 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
   button,input{font:inherit;color:inherit}
+  *{-webkit-tap-highlight-color:transparent}
+  button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .key,.memkey,.tab,.digits,.hist button{transition:transform .06s ease,background .06s ease}
+  .key:active{transform:scale(.93);background:var(--accent-soft)}
+  .key.eq:active{background:var(--accent);filter:brightness(1.25)}
+  .memkey:active{transform:scale(.93);background:var(--accent-soft)}
+  .tab:active,.digits:active{transform:scale(.96)}
+  .hist button:active{transform:scale(.98);background:var(--accent-soft)}
   button{cursor:pointer}
   .wrap{max-width:560px;margin:0 auto;padding:48px 14px 28px}
   @media (min-width:900px){ .wrap{max-width:980px} }
@@ -61,7 +69,6 @@
   .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
   .key{border:1px solid var(--line);background:var(--key);border-radius:16px;min-height:64px;
     font-size:24px;font-weight:600;box-shadow:0 2px 6px rgba(13,43,32,.06)}
-  .key:active{transform:scale(.97)}
   .key.op{background:var(--key-op);color:var(--accent)}
   .key.eq{background:var(--accent);color:var(--accent-ink);border-color:transparent}
   .key.clear{color:var(--red)}
@@ -74,7 +81,6 @@
   .memrow{display:flex;gap:8px;align-items:center;margin-top:12px}
   .memkey{flex:1;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
     border-radius:12px;min-height:48px;font-size:17px;font-weight:700;cursor:pointer}
-  .memkey:active{transform:scale(.97)}
   .memval{flex:1.4;text-align:right;font-weight:700;color:var(--muted);font-size:15px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hist button{width:100%;text-align:right;border:1px solid var(--line);background:var(--surface2);
@@ -149,7 +155,7 @@
       <button class="tab" role="tab" aria-selected="false" data-view="discount"><span class="ic">🏷️</span>ছাড়</button>
       <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
     </nav>
-    <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">১২৩</b><span id="digitLabel">বাংলা সংখ্যা</span></button>
+    <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
   </div>
 
   <!-- Calculator -->
@@ -168,14 +174,14 @@
       <div>
         <div class="display" aria-live="polite">
           <div class="expr" id="expr">&nbsp;</div>
-          <div class="result" id="result">০</div>
+          <div class="result" id="result">0</div>
         </div>
         <div class="memrow">
           <button class="memkey" id="memClear">MC</button>
           <button class="memkey" id="memRecall">MR</button>
           <button class="memkey" id="memPlus">M+</button>
           <button class="memkey" id="memMinus">M−</button>
-          <div class="memval" id="memVal">M = ০</div>
+          <div class="memval" id="memVal">M = 0</div>
         </div>
         <div class="pad" id="pad"></div>
       </div>
@@ -277,7 +283,13 @@
 (function(){
   "use strict";
   var BN = "০১২৩৪৫৬৭৮৯";
-  var useBn = true;
+  var useBn = false;
+  try { useBn = localStorage.getItem("bc_digits") === "bn"; } catch(e) { useBn = false; }
+  function applyDigitLabel(){
+    document.getElementById("digitSample").textContent = useBn ? "১২৩" : "123";
+    document.getElementById("digitLabel").textContent = useBn ? "বাংলা সংখ্যা" : "English সংখ্যা";
+  }
+  function buzz(){ try { if(navigator.vibrate) navigator.vibrate(8); } catch(e) {} }
 
   function localize(s){
     s = String(s);
@@ -321,7 +333,7 @@
   /* ---------- Tabs ---------- */
   var tabs = document.querySelectorAll(".tab");
   tabs.forEach(function(t){
-    t.addEventListener("click", function(){
+    t.addEventListener("pointerdown", function(){ buzz();
       tabs.forEach(function(x){ x.setAttribute("aria-selected","false"); });
       t.setAttribute("aria-selected","true");
       document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
@@ -330,10 +342,11 @@
   });
 
   /* ---------- Digit toggle ---------- */
+  applyDigitLabel();
   document.getElementById("digitToggle").addEventListener("click", function(){
     useBn = !useBn;
-    document.getElementById("digitSample").textContent = useBn ? "১২৩" : "123";
-    document.getElementById("digitLabel").textContent = useBn ? "বাংলা সংখ্যা" : "English সংখ্যা";
+    try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
+    applyDigitLabel(); buzz();
     renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
   });
@@ -440,30 +453,30 @@
       b.className = "key" + (k === "=" ? " eq" : "÷×-+%".indexOf(k) >= 0 ? " op" : k === "AC" || k === "⌫" ? " clear" : "");
       b.textContent = localize(k);
       b.setAttribute("aria-label", k);
-      b.addEventListener("click", function(){ press(k); });
+      b.addEventListener("pointerdown", function(e){ e.preventDefault(); buzz(); press(k); });
       pad.appendChild(b);
     });
   }
   document.getElementById("clearHist").addEventListener("click", function(){ history = []; saveHistory(); renderHist(); });
-  document.getElementById("memPlus").addEventListener("click", function(){
+  document.getElementById("memPlus").addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
     var v = currentValue(); if(v === null){ toast("আগে হিসাব বসান"); return; }
     memoryVal = Math.round((memoryVal + v) * 1e10) / 1e10;
     saveMemory(); renderMemory(); justEval = true;
     toast("M+ হয়েছে: M = " + fmt(memoryVal));
   });
-  document.getElementById("memMinus").addEventListener("click", function(){
+  document.getElementById("memMinus").addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
     var v = currentValue(); if(v === null){ toast("আগে হিসাব বসান"); return; }
     memoryVal = Math.round((memoryVal - v) * 1e10) / 1e10;
     saveMemory(); renderMemory(); justEval = true;
     toast("M− হয়েছে: M = " + fmt(memoryVal));
   });
-  document.getElementById("memRecall").addEventListener("click", function(){
+  document.getElementById("memRecall").addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
     var v = String(Math.round(memoryVal * 1e10) / 1e10);
     if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
     else { expr = v; justEval = true; }
     renderCalc();
   });
-  document.getElementById("memClear").addEventListener("click", function(){
+  document.getElementById("memClear").addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
     memoryVal = 0; saveMemory(); renderMemory(); toast("মেমোরি মুছে গেছে");
   });
   function renderHist(){
@@ -480,7 +493,8 @@
       b.innerHTML = '<span class="h-expr"></span><span class="h-val"></span>';
       b.querySelector(".h-expr").textContent = displayExpr(h.expr) + " =";
       b.querySelector(".h-val").textContent = fmt(h.val);
-      b.addEventListener("click", function(){
+      b.addEventListener("pointerdown", function(e){
+        e.preventDefault(); buzz();
         var v = String(Math.round(h.val * 1e10) / 1e10);
         if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
         else { expr = v; justEval = true; }
