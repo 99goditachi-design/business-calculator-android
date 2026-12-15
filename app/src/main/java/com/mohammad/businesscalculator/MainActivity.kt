@@ -1,7 +1,10 @@
 package com.mohammad.businesscalculator
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -14,7 +17,32 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+                val url = request.url.toString()
+                if (url.startsWith("mailto:")) {
+                    return try {
+                        startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(url)))
+                        true
+                    } catch (e: Exception) {
+                        try {
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, url)
+                            }
+                            startActivity(Intent.createChooser(share, "হিসাব পাঠান"))
+                            true
+                        } catch (e2: Exception) {
+                            false
+                        }
+                    }
+                }
+                return false
+            }
+        }
 
         val settings: WebSettings = webView.settings
         settings.javaScriptEnabled = true

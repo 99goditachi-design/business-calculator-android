@@ -81,6 +81,12 @@
   .memrow{display:flex;gap:8px;align-items:center;margin-top:12px}
   .memkey{flex:1;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
     border-radius:12px;min-height:48px;font-size:17px;font-weight:700;cursor:pointer}
+  .settings-panel{margin-bottom:14px}
+  .setbtn{display:block;width:100%;text-align:left;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);border-radius:12px;min-height:52px;
+    padding:12px 14px;font-size:16px;font-weight:600;margin-top:10px;cursor:pointer}
+  .setbtn:active{transform:scale(.98);background:var(--accent-soft)}
+  .setbtn.danger{color:var(--red)}
   .memval{flex:1.4;text-align:right;font-weight:700;color:var(--muted);font-size:15px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hist button{width:100%;text-align:right;border:1px solid var(--line);background:var(--surface2);
@@ -156,6 +162,18 @@
       <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
     </nav>
     <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
+    <button class="digits" id="settingsToggle" aria-label="Settings"><b>⚙️</b><span>Settings</span></button>
+  </div>
+
+  <div class="card settings-panel" id="settingsPanel" hidden>
+    <h2>⚙️ Settings</h2>
+    <button class="setbtn danger" id="setClearHist">🗑 History মুছুন</button>
+    <button class="setbtn danger" id="setClearMemory">🗑 মেমোরি (M) মুছুন</button>
+    <button class="setbtn danger" id="setClearBaki">🗑 বাকির তালিকা মুছুন</button>
+    <button class="setbtn danger" id="setClearAll">🗑 সব ডেটা মুছুন</button>
+    <button class="setbtn" id="setSendGmail">✉️ Gmail দিয়ে হিসাব পাঠান</button>
+    <p class="sub">Gmail connect করা লাগবে না — বাটনে চাপ দিলে Gmail অ্যাপ খুলবে, হিসাবটা লেখা থাকবে, শুধু Send চাপলেই যাবে।</p>
+    <button class="setbtn" id="settingsClose">বন্ধ করুন</button>
   </div>
 
   <!-- Calculator -->
@@ -164,7 +182,6 @@
       <div class="card">
         <div class="hist-head">
           <h2>আগের হিসাব (History)</h2>
-          <button id="clearHist" style="border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600">সব হিসাব মুছুন</button>
         </div>
         <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
         <div id="histTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700;text-align:right"></div>
@@ -457,7 +474,6 @@
       pad.appendChild(b);
     });
   }
-  document.getElementById("clearHist").addEventListener("click", function(){ history = []; saveHistory(); renderHist(); });
   document.getElementById("memPlus").addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
     var v = currentValue(); if(v === null){ toast("আগে হিসাব বসান"); return; }
     memoryVal = Math.round((memoryVal + v) * 1e10) / 1e10;
@@ -665,8 +681,63 @@
     document.getElementById(id).addEventListener("input", calcBaki);
   });
 
+  /* ---------- Settings ---------- */
+  var settingsPanel = document.getElementById("settingsPanel");
+  document.getElementById("settingsToggle").addEventListener("pointerdown", function(e){
+    e.preventDefault(); buzz();
+    settingsPanel.hidden = !settingsPanel.hidden;
+  });
+  document.getElementById("settingsClose").addEventListener("click", function(){
+    settingsPanel.hidden = true;
+  });
+  function armDelete(id, label, action){
+    var btn = document.getElementById(id), armed = false, timer;
+    btn.addEventListener("click", function(){
+      buzz();
+      if(!armed){
+        armed = true;
+        btn.textContent = "নিশ্চিত? আবার চাপুন — " + label;
+        timer = setTimeout(function(){ armed = false; btn.textContent = label; }, 3000);
+        return;
+      }
+      clearTimeout(timer); armed = false; btn.textContent = label;
+      action();
+    });
+  }
+  armDelete("setClearHist", "🗑 History মুছুন", function(){
+    history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
+  });
+  armDelete("setClearMemory", "🗑 মেমোরি (M) মুছুন", function(){
+    memoryVal = 0; saveMemory(); renderMemory(); toast("মেমোরি মুছে গেছে");
+  });
+  armDelete("setClearBaki", "🗑 বাকির তালিকা মুছুন", function(){
+    dues = []; saveDues(); renderDue(); toast("বাকির তালিকা মুছে গেছে");
+  });
+  armDelete("setClearAll", "🗑 সব ডেটা মুছুন", function(){
+    history = []; saveHistory(); renderHist();
+    memoryVal = 0; saveMemory(); renderMemory();
+    dues = []; saveDues(); renderDue();
+    toast("সব ডেটা মুছে গেছে");
+  });
+  document.getElementById("setSendGmail").addEventListener("click", function(){
+    buzz();
+    var lines = ["Personal Calculator — হিসাব", "----------------", "History:"];
+    if(history.length){
+      var sum = 0;
+      history.forEach(function(h){
+        sum += h.val;
+        lines.push(displayExpr(h.expr) + " = " + fmt(h.val));
+      });
+      lines.push("সব হিসাবের যোগফল = " + fmt(sum));
+    } else lines.push("(কোনো হিসাব নেই)");
+    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", dueText());
+    var url = "mailto:?subject=" + encodeURIComponent("Personal Calculator হিসাব") +
+      "&body=" + encodeURIComponent(lines.join("\n"));
+    window.location.href = url;
+  });
+
   buildPad(); buildChips();
-  renderCalc(); renderHist(); calcProfit(); calcBaki(); renderDue();
+  renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
 })();
 </script>
 </body>
