@@ -172,7 +172,12 @@
     <button class="setbtn danger" id="setClearBaki">🗑 বাকির তালিকা মুছুন</button>
     <button class="setbtn danger" id="setClearAll">🗑 সব ডেটা মুছুন</button>
     <button class="setbtn" id="setSendGmail">✉️ Gmail দিয়ে হিসাব পাঠান</button>
-    <p class="sub">Gmail connect করা লাগবে না — বাটনে চাপ দিলে Gmail অ্যাপ খুলবে, হিসাবটা লেখা থাকবে, শুধু Send চাপলেই যাবে।</p>
+    <button class="setbtn" id="setBackupGmail">☁️ Gmail-এ Backup পাঠান</button>
+    <p class="sub">Backup বাটনে চাপ দিলে Gmail খুলবে। নিজের Gmail ঠিকানায় Send করলেই হিসাবটা তোমার Gmail-এ backup হয়ে থাকবে — ফোন বদলালেও ফিরে পাবে।</p>
+    <div class="field"><label for="restoreText">Backup ফিরিয়ে আনা</label>
+      <textarea id="restoreText" rows="4" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
+        style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
+    <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
     <button class="setbtn" id="settingsClose">বন্ধ করুন</button>
   </div>
 
@@ -734,6 +739,73 @@
     var url = "mailto:?subject=" + encodeURIComponent("Personal Calculator হিসাব") +
       "&body=" + encodeURIComponent(lines.join("\n"));
     window.location.href = url;
+  });
+  function backupData(){
+    return {
+      app: "Personal Calculator", v: 1,
+      history: history, memory: memoryVal, dues: dues,
+      digits: useBn ? "bn" : "en"
+    };
+  }
+  document.getElementById("setBackupGmail").addEventListener("click", function(){
+    buzz();
+    var now = new Date();
+    var stamp = now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0");
+    var lines = ["Personal Calculator Backup — " + stamp, "----------------", "History:"];
+    if(history.length){
+      var sum = 0;
+      history.forEach(function(h){ sum += h.val; lines.push(displayExpr(h.expr) + " = " + fmt(h.val)); });
+      lines.push("সব হিসাবের যোগফল = " + fmt(sum));
+    } else lines.push("(কোনো হিসাব নেই)");
+    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", dueText(), "",
+      "নিচের অংশটা মুছবেন না — এটা দিয়েই backup ফিরিয়ে আনা যাবে:",
+      "---BACKUP DATA---",
+      JSON.stringify(backupData()),
+      "---END BACKUP---");
+    var url = "mailto:?subject=" +
+      encodeURIComponent("Personal Calculator Backup " + stamp) +
+      "&body=" + encodeURIComponent(lines.join("\n"));
+    window.location.href = url;
+  });
+  var restoreArmed = false, restoreTimer;
+  document.getElementById("setRestore").addEventListener("click", function(){
+    buzz();
+    var btn = document.getElementById("setRestore");
+    var raw = document.getElementById("restoreText").value || "";
+    var start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+    if(start < 0 || end <= start){ toast("Backup লেখাটা ঠিকমতো বসেনি"); return; }
+    var data;
+    try { data = JSON.parse(raw.slice(start, end + 1)); }
+    catch(e){ toast("Backup লেখাটা পড়া যাচ্ছে না"); return; }
+    if(!data || data.app !== "Personal Calculator"){
+      toast("এটা এই অ্যাপের backup নয়"); return;
+    }
+    if(!restoreArmed){
+      restoreArmed = true;
+      btn.textContent = "নিশ্চিত? আবার চাপুন — পুরোনো হিসাব বদলে যাবে";
+      restoreTimer = setTimeout(function(){
+        restoreArmed = false; btn.textContent = "↩️ Backup ফিরিয়ে আনুন";
+      }, 4000);
+      return;
+    }
+    clearTimeout(restoreTimer); restoreArmed = false;
+    btn.textContent = "↩️ Backup ফিরিয়ে আনুন";
+    history = Array.isArray(data.history) ? data.history.filter(function(h){
+      return h && typeof h.expr === "string" && isFinite(h.val);
+    }).slice(0, 12) : [];
+    memoryVal = isFinite(data.memory) ? data.memory : 0;
+    dues = Array.isArray(data.dues) ? data.dues.filter(function(d){
+      return d && typeof d.name === "string" && isFinite(d.due);
+    }) : [];
+    useBn = data.digits === "bn";
+    try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
+    saveHistory(); saveMemory(); saveDues(); applyDigitLabel();
+    renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    buildPad(); buildChips();
+    document.getElementById("restoreText").value = "";
+    toast("Backup ফিরে এসেছে sir");
   });
 
   buildPad(); buildChips();
