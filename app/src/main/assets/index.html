@@ -322,6 +322,8 @@
 
   /* ---------- Calculator ---------- */
   var expr = "", justEval = false, history = [];
+  try { history = JSON.parse(localStorage.getItem("bc_history") || "[]"); } catch(e) { history = []; }
+  function saveHistory(){ try { localStorage.setItem("bc_history", JSON.stringify(history)); } catch(e) {} }
   var exprEl = document.getElementById("expr"), resultEl = document.getElementById("result");
 
   function tokenize(s){
@@ -380,6 +382,7 @@
         var v = evaluate(expr);
         history.unshift({expr:expr, val:v});
         if(history.length > 12) history.pop();
+        saveHistory();
         expr = String(Math.round(v * 1e10) / 1e10);
         justEval = true; renderHist();
       }catch(e){ toast("হিসাবটা ঠিকমতো বসেনি"); return; }
@@ -414,7 +417,7 @@
       pad.appendChild(b);
     });
   }
-  document.getElementById("clearHist").addEventListener("click", function(){ history = []; renderHist(); });
+  document.getElementById("clearHist").addEventListener("click", function(){ history = []; saveHistory(); renderHist(); });
   function renderHist(){
     var ul = document.getElementById("hist"); ul.innerHTML = "";
     document.getElementById("histEmpty").style.display = history.length ? "none" : "";
