@@ -178,6 +178,24 @@
       <textarea id="restoreText" rows="4" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
         style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
     <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
+    <h2 style="margin-top:18px">☁️ Gmail Login Sync</h2>
+    <p class="sub" id="syncStatus">Login করা নেই। Login করলে History, লাভ, ছাড়, বাকি — সব হিসাব online save থাকবে। যেকোনো ফোনে একই Gmail দিয়ে login করলেই সব চলে আসবে।</p>
+    <div class="field"><label for="syncEmail">Gmail ঠিকানা</label>
+      <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
+    <div class="field"><label for="syncPass">Calculator-এর password <span class="hint">(Gmail-এর password নয়, নতুন বানান)</span></label>
+      <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="off"></div></div>
+    <button class="setbtn" id="syncLogin">Login করুন</button>
+    <button class="setbtn" id="syncSignup">নতুন Account বানান</button>
+    <button class="setbtn" id="syncNow">এখনই Sync করুন</button>
+    <button class="setbtn danger" id="syncLogout">Logout</button>
+    <details style="margin-top:12px">
+      <summary style="font-weight:600;cursor:pointer">Sync setup (একবারই লাগবে)</summary>
+      <div class="field" style="margin-top:10px"><label for="syncApiKey">Firebase API key</label>
+        <div class="inwrap no-unit"><input id="syncApiKey" placeholder="AIza..." autocomplete="off"></div></div>
+      <div class="field"><label for="syncProject">Firebase Project ID</label>
+        <div class="inwrap no-unit"><input id="syncProject" placeholder="personal-calculator-xxxxx" autocomplete="off"></div></div>
+      <button class="setbtn" id="syncSaveConfig">Setup সেভ করুন</button>
+    </details>
     <button class="setbtn" id="settingsClose">বন্ধ করুন</button>
   </div>
 
@@ -376,7 +394,7 @@
   /* ---------- Calculator ---------- */
   var expr = "", justEval = false, history = [], memoryVal = 0;
   try { memoryVal = parseFloat(localStorage.getItem("bc_memory") || "0") || 0; } catch(e) { memoryVal = 0; }
-  function saveMemory(){ try { localStorage.setItem("bc_memory", String(memoryVal)); } catch(e) {} }
+  function saveMemory(){ try { localStorage.setItem("bc_memory", String(memoryVal)); } catch(e) {} if(window.__bcSync) window.__bcSync(); }
   function renderMemory(){
     document.getElementById("memVal").textContent = "M = " + fmt(memoryVal);
   }
@@ -385,7 +403,7 @@
     try { return evaluate(expr); } catch(e) { return null; }
   }
   try { history = JSON.parse(localStorage.getItem("bc_history") || "[]"); } catch(e) { history = []; }
-  function saveHistory(){ try { localStorage.setItem("bc_history", JSON.stringify(history)); } catch(e) {} }
+  function saveHistory(){ try { localStorage.setItem("bc_history", JSON.stringify(history)); } catch(e) {} if(window.__bcSync) window.__bcSync(); }
   var exprEl = document.getElementById("expr"), resultEl = document.getElementById("result");
 
   function tokenize(s){
@@ -602,7 +620,7 @@
   /* ---------- Baki ---------- */
   var dues = [];
   try { dues = JSON.parse(localStorage.getItem("bc_dues") || "[]"); } catch(e) { dues = []; }
-  function saveDues(){ try { localStorage.setItem("bc_dues", JSON.stringify(dues)); } catch(e){} }
+  function saveDues(){ try { localStorage.setItem("bc_dues", JSON.stringify(dues)); } catch(e){} if(window.__bcSync) window.__bcSync(); }
   function bakiDue(){ return num("bPrev") + num("bBill") - num("bPaid"); }
   function calcBaki(){
     var due = bakiDue(), sum = document.getElementById("bSummary");
@@ -807,6 +825,221 @@
     document.getElementById("restoreText").value = "";
     toast("Backup ফিরে এসেছে sir");
   });
+
+  /* ---------- Gmail login sync (Firebase) ---------- */
+  var FIELD_IDS = ["pCost","pSell","pQty","pExtra","pWant",
+    "dPrice","dPct","dQty","bName","bPrev","bBill","bPaid"];
+  var syncConfig = {apiKey:"", projectId:""};
+  var syncAuth = null, syncIdToken = "", syncTokenExp = 0;
+  var applyingSync = false, syncTimer = null;
+  try { syncConfig = JSON.parse(localStorage.getItem("bc_sync_config") || "{}"); } catch(e) {}
+  try { syncAuth = JSON.parse(localStorage.getItem("bc_sync_auth") || "null"); } catch(e) {}
+  document.getElementById("syncApiKey").value = syncConfig.apiKey || "";
+  document.getElementById("syncProject").value = syncConfig.projectId || "";
+  if(syncAuth && syncAuth.email)
+    document.getElementById("syncEmail").value = syncAuth.email;
+
+  function syncStatus(msg){
+    document.getElementById("syncStatus").textContent = msg;
+  }
+  function collectState(){
+    var fields = {};
+    FIELD_IDS.forEach(function(id){
+      fields[id] = document.getElementById(id).value;
+    });
+    return { app:"Personal Calculator", v:2, history:history,
+      memory:memoryVal, dues:dues, digits: useBn ? "bn" : "en", fields:fields };
+  }
+  function applyState(data){
+    if(!data || data.app !== "Personal Calculator") return false;
+    applyingSync = true;
+    history = Array.isArray(data.history) ? data.history.filter(function(h){
+      return h && typeof h.expr === "string" && isFinite(h.val);
+    }).slice(0, 12) : [];
+    memoryVal = isFinite(data.memory) ? data.memory : 0;
+    dues = Array.isArray(data.dues) ? data.dues.filter(function(d){
+      return d && typeof d.name === "string" && isFinite(d.due);
+    }) : [];
+    useBn = data.digits === "bn";
+    try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
+    if(data.fields) FIELD_IDS.forEach(function(id){
+      if(typeof data.fields[id] === "string")
+        document.getElementById(id).value = data.fields[id];
+    });
+    saveHistory(); saveMemory(); saveDues(); applyDigitLabel();
+    renderCalc(); renderHist(); renderMemory();
+    calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    buildPad(); buildChips();
+    applyingSync = false;
+    return true;
+  }
+  function localUpdated(){
+    try { return parseInt(localStorage.getItem("bc_updated_at") || "0", 10) || 0; }
+    catch(e) { return 0; }
+  }
+  function setLocalUpdated(t){
+    try { localStorage.setItem("bc_updated_at", String(t)); } catch(e) {}
+  }
+  function syncReady(){
+    return !!(syncConfig.apiKey && syncConfig.projectId && syncAuth && syncAuth.uid);
+  }
+  async function ensureToken(){
+    if(syncIdToken && Date.now() < syncTokenExp - 60000) return syncIdToken;
+    var res = await fetch("https://securetoken.googleapis.com/v1/token?key=" +
+      encodeURIComponent(syncConfig.apiKey), {
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:"grant_type=refresh_token&refresh_token=" +
+        encodeURIComponent(syncAuth.refreshToken)
+    });
+    var data = await res.json();
+    if(!res.ok) throw new Error(data.error && data.error.message || "login expired");
+    syncIdToken = data.id_token;
+    syncTokenExp = Date.now() + (parseInt(data.expires_in, 10) || 3600) * 1000;
+    if(data.refresh_token){
+      syncAuth.refreshToken = data.refresh_token;
+      try { localStorage.setItem("bc_sync_auth", JSON.stringify(syncAuth)); } catch(e) {}
+    }
+    return syncIdToken;
+  }
+  function docUrl(){
+    return "https://firestore.googleapis.com/v1/projects/" +
+      encodeURIComponent(syncConfig.projectId) +
+      "/databases/(default)/documents/users/" +
+      encodeURIComponent(syncAuth.uid) +
+      "?key=" + encodeURIComponent(syncConfig.apiKey);
+  }
+  async function uploadSync(){
+    if(!syncReady()) return;
+    var token = await ensureToken();
+    var t = localUpdated() || Date.now();
+    var res = await fetch(docUrl(), {
+      method:"PATCH",
+      headers:{"Content-Type":"application/json",
+        "Authorization":"Bearer " + token},
+      body: JSON.stringify({fields:{
+        data:{stringValue: JSON.stringify(collectState())},
+        updatedAt:{integerValue: String(t)}
+      }})
+    });
+    if(!res.ok){
+      var err = await res.json().catch(function(){ return {}; });
+      throw new Error(err.error && err.error.message || "upload failed");
+    }
+    syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব হিসাব online save আছে।");
+  }
+  async function downloadSync(){
+    if(!syncReady()) return false;
+    var token = await ensureToken();
+    var res = await fetch(docUrl(), {
+      headers:{"Authorization":"Bearer " + token}
+    });
+    if(res.status === 404) return false;
+    var doc = await res.json();
+    if(!res.ok) throw new Error(doc.error && doc.error.message || "download failed");
+    var fields = doc.fields || {};
+    var cloudUpdated = parseInt(
+      (fields.updatedAt && (fields.updatedAt.integerValue || fields.updatedAt.stringValue)) || "0", 10) || 0;
+    var raw = fields.data && fields.data.stringValue;
+    if(!raw) return false;
+    if(cloudUpdated >= localUpdated()){
+      if(applyState(JSON.parse(raw))){
+        setLocalUpdated(cloudUpdated);
+        syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব হিসাব চলে এসেছে।");
+        return true;
+      }
+    }
+    return false;
+  }
+  async function syncAfterLogin(isNew){
+    syncStatus("Sync হচ্ছে...");
+    try {
+      var got = isNew ? false : await downloadSync();
+      if(!got) await uploadSync();
+      else syncStatus("Login হয়েছে: " + syncAuth.email + " — সব হিসাব চলে এসেছে।");
+    } catch(e) {
+      syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট আর setup দেখুন।");
+    }
+  }
+  async function authRequest(endpoint){
+    var email = document.getElementById("syncEmail").value.trim();
+    var pass = document.getElementById("syncPass").value;
+    if(!syncConfig.apiKey || !syncConfig.projectId){
+      syncStatus("আগে নিচের Sync setup-এ Firebase API key আর Project ID বসান।");
+      return;
+    }
+    if(!email || pass.length < 6){
+      syncStatus("Gmail ঠিকানা আর কমপক্ষে ৬ অক্ষরের password দিন।");
+      return;
+    }
+    syncStatus("Login হচ্ছে...");
+    try {
+      var res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" +
+        endpoint + "?key=" + encodeURIComponent(syncConfig.apiKey), {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({email:email, password:pass, returnSecureToken:true})
+      });
+      var data = await res.json();
+      if(!res.ok) throw new Error(data.error && data.error.message || "login failed");
+      syncAuth = {uid:data.localId, email:data.email, refreshToken:data.refreshToken};
+      syncIdToken = data.idToken;
+      syncTokenExp = Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000;
+      try { localStorage.setItem("bc_sync_auth", JSON.stringify(syncAuth)); } catch(e) {}
+      document.getElementById("syncPass").value = "";
+      await syncAfterLogin(endpoint === "signUp");
+    } catch(e) {
+      syncStatus("Login হয়নি: " + e.message);
+    }
+  }
+  window.__bcSync = function(){
+    if(applyingSync) return;
+    setLocalUpdated(Date.now());
+    if(!syncReady()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){
+      uploadSync().catch(function(e){
+        syncStatus("Sync হয়নি: " + e.message + " — পরে আবার চেষ্টা হবে।");
+      });
+    }, 2500);
+  };
+  document.addEventListener("input", function(e){
+    if(FIELD_IDS.indexOf(e.target.id) >= 0) window.__bcSync();
+  });
+  document.getElementById("syncSaveConfig").addEventListener("click", function(){
+    buzz();
+    syncConfig = {
+      apiKey: document.getElementById("syncApiKey").value.trim(),
+      projectId: document.getElementById("syncProject").value.trim()
+    };
+    try { localStorage.setItem("bc_sync_config", JSON.stringify(syncConfig)); } catch(e) {}
+    toast("Sync setup সেভ হয়েছে");
+    syncStatus("Setup সেভ হয়েছে। এখন Gmail আর password দিয়ে Login করুন।");
+  });
+  document.getElementById("syncLogin").addEventListener("click", function(){
+    buzz(); authRequest("signInWithPassword");
+  });
+  document.getElementById("syncSignup").addEventListener("click", function(){
+    buzz(); authRequest("signUp");
+  });
+  document.getElementById("syncNow").addEventListener("click", function(){
+    buzz();
+    if(!syncReady()){ syncStatus("আগে setup আর Login করুন।"); return; }
+    syncAfterLogin(false);
+  });
+  document.getElementById("syncLogout").addEventListener("click", function(){
+    buzz();
+    syncAuth = null; syncIdToken = "";
+    try { localStorage.removeItem("bc_sync_auth"); } catch(e) {}
+    syncStatus("Logout হয়েছে। হিসাব এই ফোনেই আছে, online sync বন্ধ।");
+  });
+  if(syncReady()){
+    syncStatus("Login করা আছে: " + syncAuth.email + " — sync দেখছি...");
+    downloadSync().then(function(got){
+      if(!got) return uploadSync();
+    }).catch(function(e){
+      syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট দেখুন।");
+    });
+  }
 
   buildPad(); buildChips();
   renderCalc(); renderHist(); renderMemory(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
