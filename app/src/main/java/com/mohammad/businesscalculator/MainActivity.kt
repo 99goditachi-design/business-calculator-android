@@ -60,6 +60,38 @@ class MainActivity : Activity() {
 
     inner class PopupBridge {
         @JavascriptInterface
+        fun startSplit() {
+            runOnUiThread {
+                val packages = listOf("com.whatsapp.w4b", "com.whatsapp")
+                var launched = false
+                for (pkg in packages) {
+                    val intent = packageManager.getLaunchIntentForPackage(pkg)
+                    if (intent != null) {
+                        intent.addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
+                                Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        )
+                        try {
+                            startActivity(intent)
+                            launched = true
+                            break
+                        } catch (e: Exception) {
+                        }
+                    }
+                }
+                Toast.makeText(
+                    this@MainActivity,
+                    if (launched)
+                        "WhatsApp পাশে খুলেছে — calculator-ও চলবে"
+                    else
+                        "WhatsApp পাওয়া যায়নি",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+        @JavascriptInterface
         fun startPopup() {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {

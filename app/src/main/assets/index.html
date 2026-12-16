@@ -162,7 +162,7 @@
       <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
     </nav>
     <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
-    <button class="digits popupStart" aria-label="Pop-up calculator"><b>🪟</b><span>Pop-up</span></button>
+    <button class="digits" id="splitTop" aria-label="WhatsApp-এর সঙ্গে ভাগ করে চালু করুন"><b>🪟</b><span>Pop-up</span></button>
     <button class="digits" id="settingsToggle" aria-label="Settings"><b>⚙️</b><span>Settings</span></button>
   </div>
 
@@ -172,7 +172,8 @@
     <button class="setbtn danger" id="setClearMemory">🗑 মেমোরি (M) মুছুন</button>
     <button class="setbtn danger" id="setClearBaki">🗑 বাকির তালিকা মুছুন</button>
     <button class="setbtn danger" id="setClearAll">🗑 সব ডেটা মুছুন</button>
-    <button class="setbtn popupStart">🪟 Pop-up Calculator চালু করুন (WhatsApp-এর ওপরে ভাসবে)</button>
+    <button class="setbtn" id="splitStart">🪟 WhatsApp-এর সঙ্গে ভাগ করে চালু করুন (permission লাগবে না)</button>
+    <button class="setbtn popupStart">🪟 Pop-up Calculator (একবার permission লাগবে)</button>
     <button class="setbtn" id="setSendGmail">✉️ Gmail দিয়ে হিসাব পাঠান</button>
     <button class="setbtn" id="setBackupGmail">☁️ Gmail-এ Backup পাঠান</button>
     <p class="sub">Backup বাটনে চাপ দিলে Gmail খুলবে। নিজের Gmail ঠিকানায় Send করলেই হিসাবটা তোমার Gmail-এ backup হয়ে থাকবে — ফোন বদলালেও ফিরে পাবে।</p>
@@ -836,6 +837,13 @@
     dues = []; saveDues(); renderDue();
     savedSums = []; saveSaved(); renderSaved();
     toast("সব ডেটা মুছে গেছে");
+  });
+  ["splitStart","splitTop"].forEach(function(id){
+   document.getElementById(id).addEventListener("click", function(){
+    buzz();
+    if(window.Android && window.Android.startSplit) window.Android.startSplit();
+    else toast("এটা শুধু অ্যাপে চলবে");
+   });
   });
   document.querySelectorAll(".popupStart").forEach(function(btn){
     btn.addEventListener("click", function(){
