@@ -40,8 +40,8 @@ class PopupService : Service() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val dm = resources.displayMetrics
-        expandedWidth = minOf(dp(380), (dm.widthPixels * 0.94f).toInt())
-        expandedHeight = minOf(dp(640), (dm.heightPixels * 0.78f).toInt())
+        expandedWidth = minOf(dp(320), (dm.widthPixels * 0.86f).toInt())
+        expandedHeight = minOf(dp(540), (dm.heightPixels * 0.68f).toInt())
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
