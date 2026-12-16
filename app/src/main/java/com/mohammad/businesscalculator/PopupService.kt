@@ -82,6 +82,31 @@ class PopupService : Service() {
             clipToOutline = true
         }
 
+        val scaleDetector = ScaleGestureDetector(this,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    val dm2 = resources.displayMetrics
+                    val factor = detector.scaleFactor
+                    expandedWidth = (expandedWidth * factor).toInt()
+                        .coerceIn(dp(240), (dm2.widthPixels * 0.96f).toInt())
+                    expandedHeight = (expandedHeight * factor).toInt()
+                        .coerceIn(dp(380), (dm2.heightPixels * 0.85f).toInt())
+                    params.width = expandedWidth
+                    params.height = expandedHeight
+                    params.x = params.x.coerceIn(0, maxOf(0, dm2.widthPixels - expandedWidth))
+                    params.y = params.y.coerceIn(0, maxOf(0, dm2.heightPixels - expandedHeight))
+                    try {
+                        root?.let { windowManager.updateViewLayout(it, params) }
+                    } catch (e: Exception) {
+                    }
+                    getSharedPreferences("calculator", Context.MODE_PRIVATE)
+                        .edit()
+                        .putInt("popup_w", expandedWidth)
+                        .putInt("popup_h", expandedHeight)
+                        .apply()
+                    return true
+                }
+            })
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -96,6 +121,8 @@ class PopupService : Service() {
             setTextColor(Color.WHITE)
             textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            isClickable = false
+            isFocusable = false
         }
         val smallerBtn = Button(this).apply {
             text = "ছোট"
@@ -143,31 +170,7 @@ class PopupService : Service() {
         header.addView(minimizeBtn)
         header.addView(closeBtn)
         makeDraggable(header, null)
-        val scaleDetector = ScaleGestureDetector(this,
-            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    val dm2 = resources.displayMetrics
-                    val factor = detector.scaleFactor
-                    expandedWidth = (expandedWidth * factor).toInt()
-                        .coerceIn(dp(240), (dm2.widthPixels * 0.96f).toInt())
-                    expandedHeight = (expandedHeight * factor).toInt()
-                        .coerceIn(dp(380), (dm2.heightPixels * 0.85f).toInt())
-                    params.width = expandedWidth
-                    params.height = expandedHeight
-                    params.x = params.x.coerceIn(0, maxOf(0, dm2.widthPixels - expandedWidth))
-                    params.y = params.y.coerceIn(0, maxOf(0, dm2.heightPixels - expandedHeight))
-                    try {
-                        root?.let { windowManager.updateViewLayout(it, params) }
-                    } catch (e: Exception) {
-                    }
-                    getSharedPreferences("calculator", Context.MODE_PRIVATE)
-                        .edit()
-                        .putInt("popup_w", expandedWidth)
-                        .putInt("popup_h", expandedHeight)
-                        .apply()
-                    return true
-                }
-            })
+        makeDraggable(title, null)
         container.setOnTouchListener { _, event ->
             if (event.pointerCount >= 2) {
                 scaleDetector.onTouchEvent(event)
@@ -202,6 +205,14 @@ class PopupService : Service() {
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
+        wv.setOnTouchListener { _, event ->
+            if (event.pointerCount >= 2) {
+                scaleDetector.onTouchEvent(event)
+                true
+            } else {
+                false
+            }
+        }
         wv.loadUrl("file:///android_asset/index.html?popup=1")
         webView = wv
 
