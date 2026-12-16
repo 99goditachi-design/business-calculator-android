@@ -31,6 +31,12 @@ class PopupService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private var expandedWidth = 0
     private var expandedHeight = 0
+    private var sizeIndex = 1
+    private val sizes = listOf(
+        280 to 470,
+        320 to 540,
+        380 to 640
+    )
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,8 +46,10 @@ class PopupService : Service() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val dm = resources.displayMetrics
-        expandedWidth = minOf(dp(320), (dm.widthPixels * 0.86f).toInt())
-        expandedHeight = minOf(dp(540), (dm.heightPixels * 0.68f).toInt())
+        sizeIndex = getSharedPreferences("calculator", Context.MODE_PRIVATE)
+            .getInt("popup_size", 1).coerceIn(0, sizes.lastIndex)
+        expandedWidth = minOf(dp(sizes[sizeIndex].first), (dm.widthPixels * 0.96f).toInt())
+        expandedHeight = minOf(dp(sizes[sizeIndex].second), (dm.heightPixels * 0.85f).toInt())
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -77,10 +85,26 @@ class PopupService : Service() {
             setPadding(dp(14), dp(6), dp(6), dp(6))
         }
         val title = TextView(this).apply {
-            text = "🧮 Personal Calculator  (টেনে সরান)"
+            text = "🧮 Calculator (টেনে সরান)"
             setTextColor(Color.WHITE)
             textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val smallerBtn = Button(this).apply {
+            text = "ছোট"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.TRANSPARENT)
+            minWidth = dp(44)
+            setOnClickListener { changeSize(-1) }
+        }
+        val biggerBtn = Button(this).apply {
+            text = "বড়"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.TRANSPARENT)
+            minWidth = dp(44)
+            setOnClickListener { changeSize(1) }
         }
         val minimizeBtn = Button(this).apply {
             text = "—"
@@ -99,6 +123,8 @@ class PopupService : Service() {
             setOnClickListener { stopSelf() }
         }
         header.addView(title)
+        header.addView(smallerBtn)
+        header.addView(biggerBtn)
         header.addView(minimizeBtn)
         header.addView(closeBtn)
         makeDraggable(header, null)
@@ -167,6 +193,25 @@ class PopupService : Service() {
         }
         bubbleView.tag = bubbleParams
         windowManager.addView(bubbleView, bubbleParams)
+    }
+
+    private fun changeSize(delta: Int) {
+        val next = (sizeIndex + delta).coerceIn(0, sizes.lastIndex)
+        if (next == sizeIndex) return
+        sizeIndex = next
+        getSharedPreferences("calculator", Context.MODE_PRIVATE)
+            .edit().putInt("popup_size", sizeIndex).apply()
+        val dm = resources.displayMetrics
+        expandedWidth = minOf(dp(sizes[sizeIndex].first), (dm.widthPixels * 0.96f).toInt())
+        expandedHeight = minOf(dp(sizes[sizeIndex].second), (dm.heightPixels * 0.85f).toInt())
+        params.width = expandedWidth
+        params.height = expandedHeight
+        params.x = params.x.coerceIn(0, maxOf(0, dm.widthPixels - expandedWidth))
+        params.y = params.y.coerceIn(0, maxOf(0, dm.heightPixels - expandedHeight))
+        try {
+            root?.let { windowManager.updateViewLayout(it, params) }
+        } catch (e: Exception) {
+        }
     }
 
     private fun minimize() {
