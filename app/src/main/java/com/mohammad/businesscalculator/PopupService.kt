@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebResourceRequest
@@ -48,8 +49,11 @@ class PopupService : Service() {
         val dm = resources.displayMetrics
         sizeIndex = getSharedPreferences("calculator", Context.MODE_PRIVATE)
             .getInt("popup_size", 1).coerceIn(0, sizes.lastIndex)
-        expandedWidth = minOf(dp(sizes[sizeIndex].first), (dm.widthPixels * 0.96f).toInt())
-        expandedHeight = minOf(dp(sizes[sizeIndex].second), (dm.heightPixels * 0.85f).toInt())
+        val prefs = getSharedPreferences("calculator", Context.MODE_PRIVATE)
+        expandedWidth = minOf(prefs.getInt("popup_w", dp(sizes[sizeIndex].first)),
+            (dm.widthPixels * 0.96f).toInt()).coerceAtLeast(dp(240))
+        expandedHeight = minOf(prefs.getInt("popup_h", dp(sizes[sizeIndex].second)),
+            (dm.heightPixels * 0.85f).toInt()).coerceAtLeast(dp(380))
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -64,8 +68,8 @@ class PopupService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (dm.widthPixels - expandedWidth) / 2
-            y = dp(60)
+            x = dm.widthPixels - expandedWidth - dp(8)
+            y = dm.heightPixels - expandedHeight - dp(90)
         }
 
         val container = LinearLayout(this).apply {
@@ -82,7 +86,10 @@ class PopupService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.parseColor("#0F766E"))
-            setPadding(dp(14), dp(6), dp(6), dp(6))
+            setPadding(dp(12), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+            )
         }
         val title = TextView(this).apply {
             text = "🧮 Calculator (টেনে সরান)"
@@ -96,6 +103,8 @@ class PopupService : Service() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
             minWidth = dp(44)
+            minHeight = dp(44)
+            minimumHeight = dp(44)
             setOnClickListener { changeSize(-1) }
         }
         val biggerBtn = Button(this).apply {
@@ -104,6 +113,8 @@ class PopupService : Service() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
             minWidth = dp(44)
+            minHeight = dp(44)
+            minimumHeight = dp(44)
             setOnClickListener { changeSize(1) }
         }
         val minimizeBtn = Button(this).apply {
@@ -111,7 +122,9 @@ class PopupService : Service() {
             textSize = 18f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
-            minWidth = dp(48)
+            minWidth = dp(44)
+            minHeight = dp(44)
+            minimumHeight = dp(44)
             setOnClickListener { minimize() }
         }
         val closeBtn = Button(this).apply {
@@ -119,7 +132,9 @@ class PopupService : Service() {
             textSize = 20f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
-            minWidth = dp(48)
+            minWidth = dp(44)
+            minHeight = dp(44)
+            minimumHeight = dp(44)
             setOnClickListener { stopSelf() }
         }
         header.addView(title)
@@ -128,6 +143,39 @@ class PopupService : Service() {
         header.addView(minimizeBtn)
         header.addView(closeBtn)
         makeDraggable(header, null)
+        val scaleDetector = ScaleGestureDetector(this,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    val dm2 = resources.displayMetrics
+                    val factor = detector.scaleFactor
+                    expandedWidth = (expandedWidth * factor).toInt()
+                        .coerceIn(dp(240), (dm2.widthPixels * 0.96f).toInt())
+                    expandedHeight = (expandedHeight * factor).toInt()
+                        .coerceIn(dp(380), (dm2.heightPixels * 0.85f).toInt())
+                    params.width = expandedWidth
+                    params.height = expandedHeight
+                    params.x = params.x.coerceIn(0, maxOf(0, dm2.widthPixels - expandedWidth))
+                    params.y = params.y.coerceIn(0, maxOf(0, dm2.heightPixels - expandedHeight))
+                    try {
+                        root?.let { windowManager.updateViewLayout(it, params) }
+                    } catch (e: Exception) {
+                    }
+                    getSharedPreferences("calculator", Context.MODE_PRIVATE)
+                        .edit()
+                        .putInt("popup_w", expandedWidth)
+                        .putInt("popup_h", expandedHeight)
+                        .apply()
+                    return true
+                }
+            })
+        container.setOnTouchListener { _, event ->
+            if (event.pointerCount >= 2) {
+                scaleDetector.onTouchEvent(event)
+                true
+            } else {
+                false
+            }
+        }
 
         val wv = WebView(this)
         wv.webViewClient = object : WebViewClient() {
@@ -154,7 +202,7 @@ class PopupService : Service() {
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
-        wv.loadUrl("file:///android_asset/index.html")
+        wv.loadUrl("file:///android_asset/index.html?popup=1")
         webView = wv
 
         container.addView(header)
@@ -200,7 +248,12 @@ class PopupService : Service() {
         if (next == sizeIndex) return
         sizeIndex = next
         getSharedPreferences("calculator", Context.MODE_PRIVATE)
-            .edit().putInt("popup_size", sizeIndex).apply()
+            .edit().putInt("popup_size", sizeIndex)
+            .putInt("popup_w", minOf(dp(sizes[sizeIndex].first),
+                (resources.displayMetrics.widthPixels * 0.96f).toInt()))
+            .putInt("popup_h", minOf(dp(sizes[sizeIndex].second),
+                (resources.displayMetrics.heightPixels * 0.85f).toInt()))
+            .apply()
         val dm = resources.displayMetrics
         expandedWidth = minOf(dp(sizes[sizeIndex].first), (dm.widthPixels * 0.96f).toInt())
         expandedHeight = minOf(dp(sizes[sizeIndex].second), (dm.heightPixels * 0.85f).toInt())

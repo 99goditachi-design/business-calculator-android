@@ -171,6 +171,13 @@
     .memrow{margin-top:12px}
     .pad{margin-top:10px}
   }
+  body.popup .wrap{padding:8px}
+  body.popup .topbar, body.popup .calc-grid>.card, body.popup #settingsPanel{display:none !important}
+  body.popup #view-calc.active{min-height:0}
+  body.popup .display{min-height:86px;padding:12px 14px 10px;margin-top:0}
+  body.popup .result{font-size:40px}
+  body.popup .key{min-height:52px;font-size:21px}
+  body.popup .memkey{min-height:42px}
   .setsec{margin:22px 0 8px;font-size:17px}
   .setsec:first-of-type{margin-top:6px}
 </style>
@@ -376,6 +383,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+  if(location.search.indexOf("popup=1") >= 0) document.body.classList.add("popup");
 (function(){
   "use strict";
   var BN = "০১২৩৪৫৬৭৮৯";
