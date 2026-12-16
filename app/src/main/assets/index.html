@@ -162,7 +162,7 @@
       <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
     </nav>
     <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
-    <button class="digits" id="splitTop" aria-label="WhatsApp-এর সঙ্গে ভাগ করে চালু করুন"><b>🪟</b><span>Pop-up</span></button>
+    <button class="digits popupStart" aria-label="সব অ্যাপের ওপরে ভাসমান Pop-up"><b>🪟</b><span>Pop-up</span></button>
     <button class="digits" id="settingsToggle" aria-label="Settings"><b>⚙️</b><span>Settings</span></button>
   </div>
 
@@ -838,7 +838,7 @@
     savedSums = []; saveSaved(); renderSaved();
     toast("সব ডেটা মুছে গেছে");
   });
-  ["splitStart","splitTop"].forEach(function(id){
+  ["splitStart"].forEach(function(id){
    document.getElementById(id).addEventListener("click", function(){
     buzz();
     if(window.Android && window.Android.startSplit) window.Android.startSplit();
