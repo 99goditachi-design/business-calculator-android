@@ -149,6 +149,18 @@
     opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:90vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion:reduce){ *{transition:none!important} .key:active{transform:none} }
+  .display{position:relative}
+  .savebtn{position:absolute;top:10px;left:12px;border:0;background:transparent;
+    color:#fde047;font:inherit;font-weight:800;font-size:17px;cursor:pointer;
+    padding:6px 8px;border-radius:10px;-webkit-tap-highlight-color:transparent}
+  .savebtn:active{background:rgba(255,255,255,.14)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal[hidden]{display:none}
+  .modal-box{background:var(--surface);color:var(--ink);border-radius:20px;
+    padding:20px;width:100%;max-width:380px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .modal-box h3{margin:0 0 6px;font-size:19px}
+  .modal-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .setsec{margin:22px 0 8px;font-size:17px}
   .setsec:first-of-type{margin-top:6px}
 </style>
@@ -234,6 +246,7 @@
       </div>
       <div>
         <div class="display" aria-live="polite">
+          <button class="savebtn" id="displaySave" aria-label="নাম দিয়ে সেভ করুন">save</button>
           <div class="expr" id="expr">&nbsp;</div>
           <div class="result" id="result">0</div>
         </div>
@@ -338,6 +351,18 @@
   </section>
 
 </main>
+<div class="modal" id="saveModal" hidden>
+  <div class="modal-box">
+    <h3>📌 নাম দিয়ে সেভ করুন</h3>
+    <p class="sub" id="saveModalInfo"></p>
+    <div class="field"><label for="saveModalName">হিসাবের নাম</label>
+      <div class="inwrap no-unit"><input id="saveModalName" placeholder="যেমন: দোকান / রহিম" autocomplete="off"></div></div>
+    <div class="modal-row">
+      <button class="setbtn" id="saveModalCancel">বাতিল</button>
+      <button class="setbtn" id="saveModalOk">সেভ করুন</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -645,6 +670,50 @@
     saveSaved(); renderSaved();
     document.getElementById("saveName").value = "";
     toast("সেভ হয়েছে sir: " + name + " = " + fmt(v));
+  });
+  var saveModal = document.getElementById("saveModal");
+  function closeSaveModal(){ saveModal.hidden = true; }
+  document.getElementById("displaySave").addEventListener("pointerdown", function(e){
+    e.preventDefault(); buzz();
+    var v = currentValue();
+    if(v === null || !isFinite(v)){
+      toast("আগে হিসাবটা বসান, যেমন 500+300+200");
+      return;
+    }
+    document.getElementById("saveModalInfo").textContent =
+      displayExpr(expr) + " = " + fmt(v);
+    document.getElementById("saveModalName").value = "";
+    saveModal.hidden = false;
+    setTimeout(function(){
+      document.getElementById("saveModalName").focus();
+    }, 60);
+  });
+  document.getElementById("saveModalCancel").addEventListener("click", function(){
+    buzz(); closeSaveModal();
+  });
+  saveModal.addEventListener("click", function(e){
+    if(e.target === saveModal) closeSaveModal();
+  });
+  function confirmSaveModal(){
+    var name = document.getElementById("saveModalName").value.trim();
+    var v = currentValue();
+    if(v === null || !isFinite(v)){ closeSaveModal(); return; }
+    if(!name){
+      toast("হিসাবটার একটা নাম লিখুন");
+      document.getElementById("saveModalName").focus();
+      return;
+    }
+    savedSums.unshift({name:name, expr:expr,
+      val:Math.round(v * 1e10) / 1e10, at:Date.now()});
+    if(savedSums.length > 100) savedSums = savedSums.slice(0, 100);
+    saveSaved(); renderSaved(); closeSaveModal();
+    toast("সেভ হয়েছে sir: " + name + " = " + fmt(v));
+  }
+  document.getElementById("saveModalOk").addEventListener("click", function(){
+    buzz(); confirmSaveModal();
+  });
+  document.getElementById("saveModalName").addEventListener("keydown", function(e){
+    if(e.key === "Enter") confirmSaveModal();
   });
   document.addEventListener("keydown", function(e){
     if(!document.getElementById("view-calc").classList.contains("active")) return;
