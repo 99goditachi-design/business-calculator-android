@@ -171,7 +171,12 @@
     .memrow{margin-top:12px}
     .pad{margin-top:10px}
   }
-  body.popup .wrap{padding:8px;width:320px;transform-origin:top left}
+  body.popup .wrap{padding:8px;height:100dvh;display:flex;flex-direction:column}
+  body.popup #view-calc.active{flex:1;display:flex;flex-direction:column;min-height:0}
+  body.popup .calc-grid{flex:1;display:flex;flex-direction:column;min-height:0}
+  body.popup .calc-grid>div:last-child{flex:1;display:flex;flex-direction:column;min-height:0}
+  body.popup .pad{flex:1;grid-template-rows:repeat(5,1fr);min-height:0}
+  body.popup .key{min-height:0;height:100%}
   body.popup .topbar, body.popup .calc-grid>.card, body.popup #settingsPanel{display:none !important}
   body.popup #view-calc.active{min-height:0}
   body.popup .display{min-height:86px;padding:12px 14px 10px;margin-top:0}
@@ -383,21 +388,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-  if(location.search.indexOf("popup=1") >= 0){
-    document.body.classList.add("popup");
-    var fitPopup = function(){
-      var w = document.querySelector(".wrap");
-      if(!w) return;
-      var scale = window.innerWidth / 320;
-      w.style.transform = "scale(" + scale + ")";
-      document.body.style.height = (w.offsetHeight * scale) + "px";
-      document.body.style.overflow = "hidden";
-    };
-    window.addEventListener("resize", fitPopup);
-    window.addEventListener("load", fitPopup);
-    setTimeout(fitPopup, 50);
-    setTimeout(fitPopup, 300);
-  }
+  if(location.search.indexOf("popup=1") >= 0) document.body.classList.add("popup");
 (function(){
   "use strict";
   var BN = "০১২৩৪৫৬৭৮৯";
