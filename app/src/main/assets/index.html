@@ -229,24 +229,33 @@
     <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
 
     <h3 class="setsec">🔐 Gmail Login Sync</h3>
-    <p class="sub" id="syncStatus">Login করা নেই। Login করলে History, লাভ, ছাড়, বাকি — সব হিসাব online save থাকবে। যেকোনো ফোনে একই Gmail দিয়ে login করলেই সব চলে আসবে।</p>
-    <div class="field"><label for="syncEmail">Gmail ঠিকানা</label>
+    <p class="sub">একই Gmail দিয়ে যেকোনো ফোনে login করলেই History, লাভ, ছাড়, বাকি — সব হিসাব চলে আসবে।</p>
+    <div class="sub" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;line-height:1.7">
+      <b>কীভাবে করবেন:</b><br>
+      ১. নিচে আপনার <b>Gmail ঠিকানা</b> লিখুন<br>
+      ২. Calculator-এর জন্য <b>নতুন একটা password</b> বানান (Gmail-এর password দেবেন না)<br>
+      ৩. প্রথমবার হলে <b>“নতুন Account বানান”</b>, আগে বানানো থাকলে <b>“Login করুন”</b> চাপুন<br>
+      ৪. হয়ে গেলে সব হিসাব নিজে নিজে online save হবে ✅
+    </div>
+    <p class="sub" id="syncStatus" style="font-weight:700"></p>
+    <div class="field"><label for="syncEmail">১. Gmail ঠিকানা</label>
       <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
-    <div class="field"><label for="syncPass">Calculator-এর password <span class="hint">(Gmail-এর password নয়, নতুন বানান)</span></label>
-      <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="off"></div></div>
-    <button class="setbtn" id="syncLogin">Login করুন</button>
-    <button class="setbtn" id="syncSignup">নতুন Account বানান</button>
+    <div class="field"><label for="syncPass">২. নতুন password <span class="hint">(কমপক্ষে ৬ অক্ষর, Gmail-এরটা নয়)</span></label>
+      <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="নতুন password লিখুন" autocomplete="off"></div></div>
+    <button class="setbtn" id="syncShowPass" type="button">👁 password দেখুন / লুকান</button>
+    <button class="setbtn" id="syncSignup" style="background:#0f766e;color:#fff;font-weight:800">৩. নতুন Account বানান (প্রথমবার)</button>
+    <button class="setbtn" id="syncLogin" style="font-weight:800">Login করুন (আগে account থাকলে)</button>
     <button class="setbtn" id="syncNow">এখনই Sync করুন</button>
     <button class="setbtn danger" id="syncLogout">Logout</button>
-    <details style="margin-top:12px">
-      <summary style="font-weight:600;cursor:pointer">Sync setup (একবারই লাগবে)</summary>
+    <details style="margin-top:10px">
+      <summary style="font-weight:600;cursor:pointer">⚙️ একবারের setup (শুধু প্রথমবার, AYLA-র সাহায্যে)</summary>
+      <p class="sub" style="line-height:1.7">Login চালু করতে একবার Firebase setup লাগে। নিজে বুঝতে না পারলে চিন্তা নেই — AYLA-কে বলুন <b>“Gmail login setup করো”</b>, AYLA ধাপে ধাপে করে দেবে। Setup হয়ে গেলে এখানে দুটো জিনিস বসাতে হবে:</p>
       <div class="field" style="margin-top:10px"><label for="syncApiKey">Firebase API key</label>
         <div class="inwrap no-unit"><input id="syncApiKey" placeholder="AIza..." autocomplete="off"></div></div>
       <div class="field"><label for="syncProject">Firebase Project ID</label>
         <div class="inwrap no-unit"><input id="syncProject" placeholder="personal-calculator-xxxxx" autocomplete="off"></div></div>
       <button class="setbtn" id="syncSaveConfig">Setup সেভ করুন</button>
     </details>
-
     <h3 class="setsec">🗑 ডেটা মোছা</h3>
     <button class="setbtn danger" id="setClearHist">History মুছুন</button>
     <button class="setbtn danger" id="setClearMemory">মেমোরি (M) মুছুন</button>
@@ -1079,6 +1088,10 @@
   if(syncAuth && syncAuth.email)
     document.getElementById("syncEmail").value = syncAuth.email;
 
+  document.getElementById("syncShowPass").addEventListener("click", function(){
+    var f = document.getElementById("syncPass");
+    f.type = f.type === "password" ? "text" : "password";
+  });
   function syncStatus(msg){
     document.getElementById("syncStatus").textContent = msg;
   }
