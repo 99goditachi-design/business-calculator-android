@@ -515,12 +515,30 @@
     if(pos < toks.length || !isFinite(v)) throw 0;
     return v;
   }
-  function displayExpr(s){ return localize(s.replace(/\*/g,"×").replace(/\//g,"÷")); }
+  function displayExpr(s){
+    var out = s.replace(/\*/g,"×").replace(/\//g,"÷").replace(/\d+(\.\d*)?/g, function(m){
+      var parts = m.split(".");
+      var int = parts[0], grouped = "";
+      if(int.length > 3){
+        grouped = int.slice(-3); int = int.slice(0,-3);
+        while(int.length > 2){ grouped = int.slice(-2) + "," + grouped; int = int.slice(0,-2); }
+        grouped = int + "," + grouped;
+      } else grouped = int;
+      return grouped + (parts[1] != null ? "." + parts[1] : "");
+    });
+    return localize(out);
+  }
   function renderCalc(){
     exprEl.innerHTML = expr ? displayExpr(expr) : "&nbsp;";
-    if(!expr){ resultEl.textContent = localize("0"); return; }
-    try{ resultEl.textContent = fmt(evaluate(expr)); }
-    catch(e){ resultEl.textContent = displayExpr(expr); }
+    if(!expr){ resultEl.textContent = localize("0"); resultEl.style.fontSize = ""; return; }
+    var live = expr.replace(/[+\-×÷%]+$/, "");
+    try{ resultEl.textContent = fmt(evaluate(live)); }
+    catch(e){
+      var last = expr.match(/(\d+(\.\d*)?)$/);
+      resultEl.textContent = last ? displayExpr(last[1]) : localize("0");
+    }
+    var len = resultEl.textContent.length;
+    resultEl.style.fontSize = len <= 9 ? "" : Math.max(24, 56 - (len - 9) * 4) + "px";
   }
   function press(k){
     if(k === "AC"){ expr = ""; justEval = false; }
