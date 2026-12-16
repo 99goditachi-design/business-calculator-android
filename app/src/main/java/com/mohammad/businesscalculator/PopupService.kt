@@ -117,9 +117,9 @@ class PopupService : Service() {
             )
         }
         val title = TextView(this).apply {
-            text = "🧮 Calculator (টেনে সরান)"
+            text = "⠿ টেনে সরান"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 14f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             isClickable = false
             isFocusable = false
@@ -171,6 +171,10 @@ class PopupService : Service() {
         header.addView(closeBtn)
         makeDraggable(header, null)
         makeDraggable(title, null)
+        makeDragOrClick(smallerBtn) { changeSize(-1) }
+        makeDragOrClick(biggerBtn) { changeSize(1) }
+        makeDragOrClick(minimizeBtn) { minimize() }
+        makeDragOrClick(closeBtn) { stopSelf() }
         container.setOnTouchListener { _, event ->
             if (event.pointerCount >= 2) {
                 scaleDetector.onTouchEvent(event)
@@ -205,10 +209,44 @@ class PopupService : Service() {
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
+        var wvStartX = 0
+        var wvStartY = 0
+        var wvTouchX = 0f
+        var wvTouchY = 0f
+        var wvDragging = false
         wv.setOnTouchListener { _, event ->
             if (event.pointerCount >= 2) {
+                wvDragging = false
                 scaleDetector.onTouchEvent(event)
                 true
+            } else if (event.y < dp(120)) {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        wvStartX = params.x
+                        wvStartY = params.y
+                        wvTouchX = event.rawX
+                        wvTouchY = event.rawY
+                        wvDragging = false
+                        false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = event.rawX - wvTouchX
+                        val dy = event.rawY - wvTouchY
+                        if (wvDragging || abs(dx) + abs(dy) > dp(12)) {
+                            wvDragging = true
+                            params.x = wvStartX + dx.toInt()
+                            params.y = wvStartY + dy.toInt()
+                            try {
+                                root?.let { windowManager.updateViewLayout(it, params) }
+                            } catch (e: Exception) {
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    else -> wvDragging
+                }
             } else {
                 false
             }
@@ -286,6 +324,45 @@ class PopupService : Service() {
     private fun expand() {
         bubble?.visibility = View.GONE
         root?.visibility = View.VISIBLE
+    }
+
+    private fun makeDragOrClick(view: View, action: () -> Unit) {
+        var startX = 0
+        var startY = 0
+        var touchX = 0f
+        var touchY = 0f
+        var dragging = false
+        view.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = params.x
+                    startY = params.y
+                    touchX = event.rawX
+                    touchY = event.rawY
+                    dragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - touchX
+                    val dy = event.rawY - touchY
+                    if (dragging || abs(dx) + abs(dy) > dp(12)) {
+                        dragging = true
+                        params.x = startX + dx.toInt()
+                        params.y = startY + dy.toInt()
+                        try {
+                            root?.let { windowManager.updateViewLayout(it, params) }
+                        } catch (e: Exception) {
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!dragging) action()
+                    true
+                }
+                else -> true
+            }
+        }
     }
 
     private fun makeDraggable(view: View, onTap: (() -> Unit)?) {
