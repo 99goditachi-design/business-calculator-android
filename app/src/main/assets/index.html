@@ -149,6 +149,8 @@
     opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:90vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion:reduce){ *{transition:none!important} .key:active{transform:none} }
+  .setsec{margin:22px 0 8px;font-size:17px}
+  .setsec:first-of-type{margin-top:6px}
 </style>
 </head>
 <body>
@@ -168,20 +170,29 @@
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <button class="setbtn danger" id="setClearHist">🗑 History মুছুন</button>
-    <button class="setbtn danger" id="setClearMemory">🗑 মেমোরি (M) মুছুন</button>
-    <button class="setbtn danger" id="setClearBaki">🗑 বাকির তালিকা মুছুন</button>
-    <button class="setbtn danger" id="setClearAll">🗑 সব ডেটা মুছুন</button>
-    <button class="setbtn" id="splitStart">🪟 WhatsApp-এর সঙ্গে ভাগ করে চালু করুন (permission লাগবে না)</button>
-    <button class="setbtn popupStart">🪟 Pop-up Calculator (একবার permission লাগবে)</button>
-    <button class="setbtn" id="setSendGmail">✉️ Gmail দিয়ে হিসাব পাঠান</button>
-    <button class="setbtn" id="setBackupGmail">☁️ Gmail-এ Backup পাঠান</button>
-    <p class="sub">Backup বাটনে চাপ দিলে Gmail খুলবে। নিজের Gmail ঠিকানায় Send করলেই হিসাবটা তোমার Gmail-এ backup হয়ে থাকবে — ফোন বদলালেও ফিরে পাবে।</p>
+
+    <h3 class="setsec">🪟 Pop-up</h3>
+    <button class="setbtn popupStart">সব অ্যাপের ওপরে ভাসমান Pop-up</button>
+    <button class="setbtn" id="splitStart">WhatsApp-এর সঙ্গে ভাগ করে চালু করুন</button>
+
+    <h3 class="setsec">📌 নাম দিয়ে সেভ করা হিসাব</h3>
+    <p class="sub">আগে Home-এ হিসাবটা করুন, তারপর এখানে নাম লিখে সেভ করুন — যেমন 500+300+200 = 1000, নাম “দোকান”। সেভ করা ফলাফলে চাপ দিলে আবার হিসাবে বসবে।</p>
+    <div class="field"><label for="saveName">হিসাবের নাম</label>
+      <div class="inwrap no-unit"><input id="saveName" placeholder="যেমন: দোকান / রহিম / আজকের খরচ" autocomplete="off"></div></div>
+    <button class="setbtn" id="saveSumBtn">📌 এই হিসাবটা নাম দিয়ে সেভ করুন</button>
+    <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
+    <ul class="hist" id="savedList"></ul>
+    <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
+
+    <h3 class="setsec">☁️ Gmail Backup</h3>
+    <button class="setbtn" id="setBackupGmail">Gmail-এ Backup পাঠান</button>
+    <button class="setbtn" id="setSendGmail">Gmail দিয়ে হিসাব পাঠান</button>
     <div class="field"><label for="restoreText">Backup ফিরিয়ে আনা</label>
-      <textarea id="restoreText" rows="4" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
+      <textarea id="restoreText" rows="3" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
         style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
     <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
-    <h2 style="margin-top:18px">☁️ Gmail Login Sync</h2>
+
+    <h3 class="setsec">🔐 Gmail Login Sync</h3>
     <p class="sub" id="syncStatus">Login করা নেই। Login করলে History, লাভ, ছাড়, বাকি — সব হিসাব online save থাকবে। যেকোনো ফোনে একই Gmail দিয়ে login করলেই সব চলে আসবে।</p>
     <div class="field"><label for="syncEmail">Gmail ঠিকানা</label>
       <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
@@ -199,7 +210,14 @@
         <div class="inwrap no-unit"><input id="syncProject" placeholder="personal-calculator-xxxxx" autocomplete="off"></div></div>
       <button class="setbtn" id="syncSaveConfig">Setup সেভ করুন</button>
     </details>
-    <button class="setbtn" id="settingsClose">বন্ধ করুন</button>
+
+    <h3 class="setsec">🗑 ডেটা মোছা</h3>
+    <button class="setbtn danger" id="setClearHist">History মুছুন</button>
+    <button class="setbtn danger" id="setClearMemory">মেমোরি (M) মুছুন</button>
+    <button class="setbtn danger" id="setClearBaki">বাকির তালিকা মুছুন</button>
+    <button class="setbtn danger" id="setClearAll">সব ডেটা মুছুন</button>
+
+    <button class="setbtn" id="settingsClose" style="margin-top:22px">বন্ধ করুন</button>
   </div>
 
   <!-- Calculator -->
@@ -228,16 +246,6 @@
         </div>
         <div class="pad" id="pad"></div>
       </div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h2>📌 নাম দিয়ে সেভ করা হিসাব</h2>
-      <p class="sub">তিন-চারটা সংখ্যা যোগ করে নাম লিখে সেভ করুন — যেমন 500+300+200 = 1000, নাম “দোকান”। সেভ করা হিসাব অ্যাপের ভিতরেই থেকে যাবে। ফলাফলে চাপ দিলে আবার হিসাবে বসবে।</p>
-      <div class="field"><label for="saveName">হিসাবের নাম</label>
-        <div class="inwrap no-unit"><input id="saveName" placeholder="যেমন: দোকান / রহিম / আজকের খরচ" autocomplete="off"></div></div>
-      <button class="setbtn" id="saveSumBtn">📌 এই হিসাবটা নাম দিয়ে সেভ করুন</button>
-      <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
-      <ul class="hist" id="savedList"></ul>
-      <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
     </div>
   </section>
 
@@ -601,6 +609,7 @@
         if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
         else { expr = v; justEval = true; }
         renderCalc();
+        document.getElementById("settingsPanel").hidden = true;
         window.scrollTo({top:0, behavior:"smooth"});
       });
       var del = document.createElement("button");
