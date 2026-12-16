@@ -34,6 +34,6 @@ android {
 // The launcher photo is stored as base64 text (logo.b64) and decoded
 // into a drawable when the build script runs, before resources compile.
 val logoB64 = file("logo.b64").readText().filter { !it.isWhitespace() }
-val logoOut = file("src/main/res/drawable/ic_launcher_photo.jpg")
+val logoOut = file("src/main/res/drawable/ic_launcher_photo.png")
 logoOut.parentFile.mkdirs()
 logoOut.writeBytes(java.util.Base64.getDecoder().decode(logoB64))
