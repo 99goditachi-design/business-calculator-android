@@ -161,6 +161,15 @@
     padding:20px;width:100%;max-width:380px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
   .modal-box h3{margin:0 0 6px;font-size:19px}
   .modal-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media (max-width:899px){
+    .wrap{padding:28px 14px 10px}
+    #view-calc.active{display:flex;flex-direction:column;min-height:calc(100dvh - 118px)}
+    .calc-grid{flex:1;display:flex;flex-direction:column}
+    .calc-grid>div:last-child{flex:1;display:flex;flex-direction:column}
+    .hist{max-height:104px}
+    .memrow{margin-top:auto;padding-top:14px}
+    .pad{margin-top:10px}
+  }
   .setsec{margin:22px 0 8px;font-size:17px}
   .setsec:first-of-type{margin-top:6px}
 </style>
