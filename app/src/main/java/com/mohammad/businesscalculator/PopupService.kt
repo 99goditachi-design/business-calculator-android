@@ -64,7 +64,8 @@ class PopupService : Service() {
             expandedWidth,
             expandedHeight,
             type,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -75,7 +76,7 @@ class PopupService : Service() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
+                setColor(Color.BLACK)
                 cornerRadius = dp(18).toFloat()
             }
             elevation = dp(12).toFloat()
@@ -110,7 +111,7 @@ class PopupService : Service() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#0F766E"))
+            setBackgroundColor(Color.parseColor("#111111"))
             setPadding(dp(12), 0, dp(4), 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(52)

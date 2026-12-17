@@ -3,25 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>ব্যবসার ক্যালকুলেটর</title>
 <style>
   :root{
-    --bg:#e9f0ec; --surface:#ffffff; --surface2:#f2f7f4; --ink:#12241b; --muted:#5c7166;
-    --line:#d7e3dc; --accent:#0b7a55; --accent-ink:#ffffff; --accent-soft:#e0f2e9;
-    --amber:#b45309; --amber-soft:#fdf0dd; --red:#b3261e; --red-soft:#fbe7e5;
-    --panel:#0d2b20; --panel-ink:#eafff4; --panel-muted:#8fc7ae;
-    --key:#ffffff; --key-op:#e0f2e9; --shadow:0 10px 28px rgba(13,43,32,.10);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0a1410; --surface:#14211b; --surface2:#1a2a22; --ink:#e8f3ec; --muted:#9db5a8;
-      --line:#26392f; --accent:#2fbf8f; --accent-ink:#06231a; --accent-soft:#173a2d;
-      --amber:#f0b35e; --amber-soft:#3a2c15; --red:#ff9d94; --red-soft:#3d1d1a;
-      --panel:#071a12; --panel-ink:#eafff4; --panel-muted:#7fb89c;
-      --key:#1a2a22; --key-op:#173a2d; --shadow:0 10px 28px rgba(0,0,0,.35);
-    }
+    --bg:#050505; --surface:#111114; --surface2:#1a1a1f; --ink:#f5f5f5; --muted:#b8b8c0;
+    --line:#33333c; --accent:#d4af37; --accent-ink:#111111; --accent-soft:#2a2410;
+    --amber:#f0b35e; --amber-soft:#3a2c15; --red:#ff9d94; --red-soft:#3d1d1a;
+    --panel:#000000; --panel-ink:#ffffff; --panel-muted:#d4af37;
+    --key:#1a1a1f; --key-op:#2a2410; --shadow:0 10px 28px rgba(0,0,0,.55);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -230,7 +221,7 @@
 
     <h3 class="setsec">🔐 Gmail Login Sync</h3>
     <p class="sub">একই Gmail দিয়ে যেকোনো ফোনে login করলেই History, লাভ, ছাড়, বাকি — সব হিসাব চলে আসবে।</p>
-    <div class="sub" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;line-height:1.7">
+    <div class="sub" style="background:#1a1a1f;border:1px solid #d4af37;border-radius:12px;padding:10px 12px;line-height:1.7">
       <b>কীভাবে করবেন:</b><br>
       ১. নিচে আপনার <b>Gmail ঠিকানা</b> লিখুন<br>
       ২. Calculator-এর জন্য <b>নতুন একটা password</b> বানান (Gmail-এর password দেবেন না)<br>
@@ -243,7 +234,7 @@
     <div class="field"><label for="syncPass">২. নতুন password <span class="hint">(কমপক্ষে ৬ অক্ষর, Gmail-এরটা নয়)</span></label>
       <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="নতুন password লিখুন" autocomplete="off"></div></div>
     <button class="setbtn" id="syncShowPass" type="button">👁 password দেখুন / লুকান</button>
-    <button class="setbtn" id="syncSignup" style="background:#0f766e;color:#fff;font-weight:800">৩. নতুন Account বানান (প্রথমবার)</button>
+    <button class="setbtn" id="syncSignup" style="background:#d4af37;color:#111;font-weight:800">৩. নতুন Account বানান (প্রথমবার)</button>
     <button class="setbtn" id="syncLogin" style="font-weight:800">Login করুন (আগে account থাকলে)</button>
     <button class="setbtn" id="syncNow">এখনই Sync করুন</button>
     <button class="setbtn danger" id="syncLogout">Logout</button>
