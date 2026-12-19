@@ -200,10 +200,105 @@
     border-radius:10px;min-width:44px;min-height:40px;font-size:17px;cursor:pointer}
   .hist-clear.armed{background:var(--red-soft);font-size:13px;font-weight:700;padding:0 10px}
   .setsec:first-of-type{margin-top:6px}
+
+  /* ===== PREMIUM VIP black & gold ===== */
+  body{background:
+    radial-gradient(900px 420px at 50% -120px, rgba(212,175,55,.14), transparent 60%),
+    radial-gradient(700px 500px at 110% 110%, rgba(212,175,55,.05), transparent 55%),
+    #030303}
+  .brand{display:flex;align-items:center;gap:12px;margin:2px 2px 14px}
+  .brand .b-mark{flex:none;width:42px;height:42px;border-radius:13px;
+    background:linear-gradient(145deg,#f3d67b,#c9a227 55%,#8a6d14);
+    color:#111;display:flex;align-items:center;justify-content:center;
+    font-size:21px;font-weight:900;box-shadow:0 6px 18px rgba(212,175,55,.35)}
+  .brand .b-name{font-size:15px;font-weight:800;letter-spacing:3.5px;color:#f3d67b;line-height:1.25}
+  .brand .b-sub{font-size:11px;letter-spacing:2.2px;color:var(--muted);margin-top:2px}
+  .brand::after{content:"";flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(212,175,55,.55),transparent)}
+  body.popup .brand{display:none !important}
+  .tabs{background:linear-gradient(180deg,#17171c,#101013);
+    border:1px solid rgba(212,175,55,.28);border-radius:20px;padding:7px;
+    box-shadow:0 14px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05)}
+  .tab{border-radius:14px;color:#a9a9b4}
+  .tab[aria-selected="true"]{background:linear-gradient(145deg,#f3d67b,#d4af37 55%,#b8912a);
+    color:#141005;box-shadow:0 6px 16px rgba(212,175,55,.35)}
+  .digits{background:linear-gradient(180deg,#17171c,#101013);
+    border:1px solid rgba(212,175,55,.28);border-radius:20px;
+    box-shadow:0 14px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05)}
+  .digits b{color:#f3d67b}
+  .card{background:linear-gradient(180deg,#15151a,#0e0e11);
+    border:1px solid rgba(212,175,55,.20);border-radius:24px;padding:20px;
+    box-shadow:0 18px 40px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.04)}
+  .card h2{font-size:20px;font-weight:800}
+  .display{background:linear-gradient(160deg,#101014,#000 65%);
+    border:1px solid rgba(212,175,55,.45);border-radius:24px;
+    box-shadow:0 18px 40px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.03),
+      inset 0 -18px 34px rgba(212,175,55,.06)}
+  .expr{color:#c9a227;letter-spacing:.4px}
+  .result{font-weight:800;color:#fff;text-shadow:0 2px 18px rgba(212,175,55,.18)}
+  .savebtn{border:1px solid rgba(243,214,123,.65);border-radius:999px;
+    padding:4px 14px;color:#f3d67b;background:rgba(212,175,55,.10);
+    font-size:14px;letter-spacing:1.6px}
+  #countBadge{background:linear-gradient(145deg,#f3d67b,#c9a227);color:#141005;
+    box-shadow:0 4px 12px rgba(212,175,55,.4)}
+  .key{background:linear-gradient(180deg,#1e1e25,#131318);
+    border:1px solid rgba(255,255,255,.07);border-radius:18px;
+    box-shadow:0 6px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06)}
+  .key.op{background:linear-gradient(180deg,#2e2712,#1d1809);color:#f3d67b;
+    border-color:rgba(212,175,55,.35)}
+  .key.eq{background:linear-gradient(145deg,#f3d67b,#d4af37 55%,#b8912a);color:#141005;
+    box-shadow:0 10px 24px rgba(212,175,55,.45), inset 0 1px 0 rgba(255,255,255,.5)}
+  .key.clear{color:#e8a09a}
+  .memkey{background:linear-gradient(180deg,#1a1a20,#111116);
+    border:1px solid rgba(212,175,55,.22);border-radius:14px;color:#f3d67b}
+  .memval{color:#c9a227}
+  .hist button{background:linear-gradient(180deg,#1a1a20,#121216);
+    border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:12px 16px}
+  .hist .h-name{color:#f3d67b}
+  .hist .h-val{color:#fff}
+  .hist-clear{background:#16161b;border-color:rgba(212,175,55,.25);border-radius:12px}
+  .setsec{display:flex;align-items:center;gap:12px;color:#f3d67b;
+    font-size:16px;font-weight:800;margin:28px 0 12px}
+  .setsec::after{content:"";flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(212,175,55,.45),transparent)}
+  .setsec:first-of-type{margin-top:10px}
+  .setbtn{background:linear-gradient(180deg,#1b1b21,#121216);
+    border:1px solid rgba(212,175,55,.20);border-radius:16px;min-height:56px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .langbtn{background:linear-gradient(180deg,#1b1b21,#121216);
+    border:1px solid rgba(212,175,55,.20);border-radius:16px;min-height:60px}
+  .langbtn.on{background:linear-gradient(145deg,#f3d67b,#d4af37 55%,#b8912a);
+    color:#141005;box-shadow:0 8px 20px rgba(212,175,55,.4)}
+  .switchrow{background:linear-gradient(180deg,#1b1b21,#121216);
+    border:1px solid rgba(212,175,55,.25);border-radius:16px;min-height:66px}
+  .switchrow[aria-checked="true"] .switch{
+    background:linear-gradient(145deg,#f3d67b,#b8912a);
+    box-shadow:0 4px 14px rgba(212,175,55,.45)}
+  .inwrap input{background:#0c0c0f;border:1.5px solid rgba(212,175,55,.25);border-radius:16px}
+  .inwrap input:focus{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.18)}
+  textarea{border-color:rgba(212,175,55,.25) !important;background:#0c0c0f !important;border-radius:16px !important}
+  .summary{background:linear-gradient(160deg,#2a2210,#171307);
+    border:1px solid rgba(212,175,55,.35);border-radius:18px}
+  .total-bar{background:linear-gradient(160deg,#141419,#000);
+    border:1px solid rgba(212,175,55,.45);border-radius:18px}
+  .btn.primary{background:linear-gradient(145deg,#f3d67b,#d4af37 55%,#b8912a);
+    color:#141005;box-shadow:0 10px 24px rgba(212,175,55,.4)}
+  .chip.on{background:linear-gradient(145deg,#f3d67b,#c9a227);color:#141005}
+  .toast{background:#101014;border:1px solid rgba(212,175,55,.55);color:#f3d67b;
+    box-shadow:0 14px 34px rgba(0,0,0,.65)}
+  .modal-box{background:linear-gradient(180deg,#17171d,#0e0e11);
+    border:1px solid rgba(212,175,55,.4);border-radius:24px}
+  details summary{color:#f3d67b}
 </style>
 </head>
 <body>
 <main class="wrap">
+
+  <div class="brand" aria-hidden="true">
+    <div class="b-mark">✦</div>
+    <div><div class="b-name">PERSONAL CALCULATOR</div>
+    <div class="b-sub">PRO PHONE &nbsp;•&nbsp; VIP</div></div>
+  </div>
 
   <div class="topbar">
     <nav class="tabs" role="tablist" aria-label="হিসাবের ধরন">
