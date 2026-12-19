@@ -315,6 +315,16 @@
   #hist .h-val{flex:none;color:#fff;font-size:19px;font-weight:800}
   #histEmpty{color:#8a8a94;font-size:14px;padding:8px 6px 4px}
   body.popup .hist-wrap{display:none !important}
+
+  /* ===== Gmail: one simple flow ===== */
+  .gmail-main{background:linear-gradient(145deg,#f3d67b,#d4af37 55%,#b8912a) !important;
+    color:#141005 !important;font-weight:800;border:0 !important;
+    box-shadow:0 10px 24px rgba(212,175,55,.35)}
+  .gmail-eye{display:block;margin:2px 0 0 auto;background:none;border:0;
+    color:#c9a227;font-size:13.5px;font-weight:700;padding:6px 4px;cursor:pointer}
+  .gmail-more{margin-top:16px}
+  .gmail-more>summary{color:#8a8a94;font-size:13.5px;cursor:pointer;padding:6px 2px}
+  #syncStatus{color:#f3d67b}
 </style>
 </head>
 <body>
@@ -360,29 +370,30 @@
     <ul class="hist" id="savedList" style="max-height:260px"></ul>
     <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
 
-    <h3 class="setsec">✉️ Gmail connect</h3>
-    <p class="sub">একই Gmail দিয়ে যেকোনো ফোনে login করলেই History আর সেভ করা হিসাবসহ সব চলে আসবে।</p>
+    <h3 class="setsec">✉️ Gmail</h3>
+    <p class="sub">Gmail দিয়ে login করলে হিসাব online-এ সেভ থাকবে, phone বদলালেও ফিরে আসবে।</p>
     <p class="sub" id="syncStatus" style="font-weight:700"></p>
-    <div class="field"><label for="syncEmail">১. Gmail ঠিকানা</label>
-      <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
-    <div class="field"><label for="syncPass">২. নতুন password <span class="hint">(কমপক্ষে ৬ অক্ষর, Gmail-এরটা নয়)</span></label>
-      <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="নতুন password লিখুন" autocomplete="off"></div></div>
-    <button class="setbtn" id="syncShowPass" type="button">👁 password দেখুন / লুকান</button>
-    <button class="setbtn" id="syncSignup" style="background:#d4af37;color:#111;font-weight:800">৩. নতুন Account বানান (প্রথমবার)</button>
-    <button class="setbtn" id="syncLogin" style="font-weight:800">Login করুন (আগে account থাকলে)</button>
-    <button class="setbtn" id="syncNow">এখনই Sync করুন</button>
-    <button class="setbtn danger" id="syncLogout">Logout</button>
-    <details style="margin-top:14px">
-      <summary style="font-weight:600;cursor:pointer">☁️ Gmail Backup (মেইলে হিসাব পাঠানো / ফিরিয়ে আনা)</summary>
+    <div id="gmailForm">
+      <div class="field"><label for="syncEmail">Gmail ঠিকানা</label>
+        <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
+      <div class="field"><label for="syncPass">Password <span class="hint">(নিজে বানান, কমপক্ষে ৬ অক্ষর — Gmail-এরটা নয়)</span></label>
+        <div class="inwrap no-unit"><input id="syncPass" type="password" placeholder="Password লিখুন" autocomplete="off"></div>
+        <button class="gmail-eye" id="syncShowPass" type="button">👁 password দেখুন</button></div>
+      <button class="setbtn gmail-main" id="syncMain">Login / Account বানান</button>
+    </div>
+    <button class="setbtn danger" id="syncLogout" hidden>Logout</button>
+    <button class="setbtn" id="syncSignup" hidden>নতুন Account বানান</button>
+    <button class="setbtn" id="syncLogin" hidden>Login করুন</button>
+    <button class="setbtn" id="syncNow" hidden>এখনই Sync করুন</button>
+    <details class="gmail-more">
+      <summary>আরও (setup / backup)</summary>
+      <p class="sub" style="margin-top:10px">☁️ Gmail Backup — মেইলে হিসাব পাঠানো / ফিরিয়ে আনা</p>
       <button class="setbtn" id="setBackupGmail">Gmail-এ Backup পাঠান</button>
       <div class="field" style="margin-top:12px"><label for="restoreText">Backup ফিরিয়ে আনা</label>
         <textarea id="restoreText" rows="3" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
           style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
       <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
-    </details>
-    <details style="margin-top:10px">
-      <summary style="font-weight:600;cursor:pointer">⚙️ একবারের setup (শুধু প্রথমবার, AYLA-র সাহায্যে)</summary>
-      <p class="sub" style="line-height:1.7">Login চালু করতে একবার Firebase setup লাগে। নিজে বুঝতে না পারলে চিন্তা নেই — AYLA-কে বলুন <b>“Gmail login setup করো”</b>, AYLA ধাপে ধাপে করে দেবে। Setup হয়ে গেলে এখানে দুটো জিনিস বসাতে হবে:</p>
+      <p class="sub" style="line-height:1.7;margin-top:18px">⚙️ একবারের setup (শুধু প্রথমবার) — AYLA-কে বলুন <b>“Gmail login setup করো”</b>, AYLA ধাপে ধাপে করে দেবে।</p>
       <div class="field" style="margin-top:10px"><label for="syncApiKey">Firebase API key</label>
         <div class="inwrap no-unit"><input id="syncApiKey" placeholder="AIza..." autocomplete="off"></div></div>
       <div class="field"><label for="syncProject">Firebase Project ID</label>
@@ -1249,6 +1260,11 @@
   function syncStatus(msg){
     document.getElementById("syncStatus").textContent = msg;
   }
+  function updateGmailUI(){
+    var loggedIn = !!(syncAuth && syncAuth.email);
+    document.getElementById("gmailForm").hidden = loggedIn;
+    document.getElementById("syncLogout").hidden = !loggedIn;
+  }
   function collectState(){
     var fields = {};
     FIELD_IDS.forEach(function(id){
@@ -1378,32 +1394,65 @@
       syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট আর setup দেখুন।");
     }
   }
-  async function authRequest(endpoint){
+  async function authAttempt(endpoint, email, pass){
+    var res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" +
+      endpoint + "?key=" + encodeURIComponent(syncConfig.apiKey), {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({email:email, password:pass, returnSecureToken:true})
+    });
+    var data = await res.json();
+    if(!res.ok) return {ok:false, code:(data.error && data.error.message) || "login failed"};
+    return {ok:true, data:data, isNew:(endpoint === "signUp")};
+  }
+  async function finishAuth(r){
+    var data = r.data;
+    syncAuth = {uid:data.localId, email:data.email, refreshToken:data.refreshToken};
+    syncIdToken = data.idToken;
+    syncTokenExp = Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000;
+    try { localStorage.setItem("bc_sync_auth", JSON.stringify(syncAuth)); } catch(e) {}
+    document.getElementById("syncPass").value = "";
+    updateGmailUI();
+    await syncAfterLogin(r.isNew);
+  }
+  function gmailInputs(){
     var email = document.getElementById("syncEmail").value.trim();
     var pass = document.getElementById("syncPass").value;
     if(!syncConfig.apiKey || !syncConfig.projectId){
-      syncStatus("আগে নিচের Sync setup-এ Firebase API key আর Project ID বসান।");
-      return;
+      syncStatus("আগে AYLA-কে বলুন: “Gmail login setup করো” — একবারের setup বাকি আছে।");
+      return null;
     }
     if(!email || pass.length < 6){
       syncStatus("Gmail ঠিকানা আর কমপক্ষে ৬ অক্ষরের password দিন।");
-      return;
+      return null;
     }
+    return {email:email, pass:pass};
+  }
+  async function authRequest(endpoint){
+    var inp = gmailInputs(); if(!inp) return;
     syncStatus("Login হচ্ছে...");
     try {
-      var res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" +
-        endpoint + "?key=" + encodeURIComponent(syncConfig.apiKey), {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({email:email, password:pass, returnSecureToken:true})
-      });
-      var data = await res.json();
-      if(!res.ok) throw new Error(data.error && data.error.message || "login failed");
-      syncAuth = {uid:data.localId, email:data.email, refreshToken:data.refreshToken};
-      syncIdToken = data.idToken;
-      syncTokenExp = Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000;
-      try { localStorage.setItem("bc_sync_auth", JSON.stringify(syncAuth)); } catch(e) {}
-      document.getElementById("syncPass").value = "";
-      await syncAfterLogin(endpoint === "signUp");
+      var r = await authAttempt(endpoint, inp.email, inp.pass);
+      if(!r.ok) throw new Error(r.code);
+      await finishAuth(r);
+    } catch(e) {
+      syncStatus("Login হয়নি: " + e.message);
+    }
+  }
+  /* One button: login if account exists, otherwise create it */
+  async function authCombined(){
+    var inp = gmailInputs(); if(!inp) return;
+    syncStatus("Login হচ্ছে...");
+    try {
+      var r = await authAttempt("signInWithPassword", inp.email, inp.pass);
+      if(!r.ok && /EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD/.test(r.code)){
+        r = await authAttempt("signUp", inp.email, inp.pass);
+        if(!r.ok && /EMAIL_EXISTS/.test(r.code)){
+          syncStatus("Password ভুল হয়েছে sir — আগের password-টাই দিন।");
+          return;
+        }
+      }
+      if(!r.ok) throw new Error(r.code);
+      await finishAuth(r);
     } catch(e) {
       syncStatus("Login হয়নি: " + e.message);
     }
@@ -1432,6 +1481,9 @@
     toast("Sync setup সেভ হয়েছে");
     syncStatus("Setup সেভ হয়েছে। এখন Gmail আর password দিয়ে Login করুন।");
   });
+  document.getElementById("syncMain").addEventListener("click", function(){
+    buzz(); authCombined();
+  });
   document.getElementById("syncLogin").addEventListener("click", function(){
     buzz(); authRequest("signInWithPassword");
   });
@@ -1447,10 +1499,12 @@
     buzz();
     syncAuth = null; syncIdToken = "";
     try { localStorage.removeItem("bc_sync_auth"); } catch(e) {}
+    updateGmailUI();
     syncStatus("Logout হয়েছে। হিসাব এই ফোনেই আছে, online sync বন্ধ।");
   });
+  updateGmailUI();
   if(syncReady()){
-    syncStatus("Login করা আছে: " + syncAuth.email + " — sync দেখছি...");
+    syncStatus("Login করা আছে: " + syncAuth.email + " — হিসাব online-এ সেভ হচ্ছে।");
     downloadSync().then(function(got){
       if(!got) return uploadSync();
     }).catch(function(e){
