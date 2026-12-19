@@ -177,6 +177,28 @@
   body.popup .key{font-size:21px}
   body.popup .memkey{min-height:42px}
   .setsec{margin:22px 0 8px;font-size:17px}
+  .langrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .langbtn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:12px;min-height:54px;padding:10px;font-size:16px;font-weight:700;cursor:pointer}
+  .langbtn.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .langbtn:active{transform:scale(.97)}
+  .switchrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:12px;min-height:60px;padding:12px 14px;margin-top:10px;cursor:pointer}
+  .switchrow .sw-text{flex:1}
+  .switchrow .sw-title{display:block;font-size:16px;font-weight:700}
+  .switchrow .sw-sub{display:block;font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+  .switch{flex:none;width:56px;height:32px;border-radius:999px;background:#3a3a44;
+    position:relative;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;
+    border-radius:50%;background:#f5f5f5;transition:left .2s}
+  .switchrow[aria-checked="true"] .switch{background:var(--accent)}
+  .switchrow[aria-checked="true"] .switch::after{left:28px;background:#111}
+  .hist .h-name{display:block;font-size:16px;font-weight:800;color:var(--ink)}
+  .hist .h-date{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .hist-clear{border:1px solid var(--line);background:var(--surface2);color:var(--red);
+    border-radius:10px;min-width:44px;min-height:40px;font-size:17px;cursor:pointer}
+  .hist-clear.armed{background:var(--red-soft);font-size:13px;font-weight:700;padding:0 10px}
   .setsec:first-of-type{margin-top:6px}
 </style>
 </head>
@@ -198,36 +220,32 @@
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
 
-    <h3 class="setsec">🪟 Pop-up</h3>
-    <button class="setbtn popupStart">সব অ্যাপের ওপরে ভাসমান Pop-up</button>
-    <button class="setbtn" id="splitStart">WhatsApp-এর সঙ্গে ভাগ করে চালু করুন</button>
+    <h3 class="setsec">🌐 Language / ভাষা</h3>
+    <div class="langrow">
+      <button class="langbtn" id="langEn">123<br>English</button>
+      <button class="langbtn" id="langBn">১২৩<br>বাংলা</button>
+    </div>
 
-    <h3 class="setsec">📌 নাম দিয়ে সেভ করা হিসাব</h3>
-    <p class="sub">আগে Home-এ হিসাবটা করুন, তারপর এখানে নাম লিখে সেভ করুন — যেমন 500+300+200 = 1000, নাম “দোকান”। সেভ করা ফলাফলে চাপ দিলে আবার হিসাবে বসবে।</p>
+    <h3 class="setsec">➕ একসাথে যোগ (Live total)</h3>
+    <button class="switchrow" id="liveTotalToggle" role="switch" aria-checked="false">
+      <span class="sw-text">
+        <span class="sw-title">হিসাব বসানোর সঙ্গে সঙ্গে যোগফল দেখান</span>
+        <span class="sw-sub">বন্ধ থাকলে শুধু = চাপলেই ফলাফল আসবে। যার দরকার, সে চালু করে নেবে।</span>
+      </span>
+      <span class="switch" aria-hidden="true"></span>
+    </button>
+
+    <h3 class="setsec">📌 সেভ করা হিসাব</h3>
+    <p class="sub">Home-এ হিসাব করে display-র <b>save</b> চাপলেই নাম দিয়ে সেভ হবে। এখানেও নাম লিখে সেভ করা যাবে। সেভ করা ফলাফলে চাপ দিলে আবার হিসাবে বসবে।</p>
     <div class="field"><label for="saveName">হিসাবের নাম</label>
       <div class="inwrap no-unit"><input id="saveName" placeholder="যেমন: দোকান / রহিম / আজকের খরচ" autocomplete="off"></div></div>
     <button class="setbtn" id="saveSumBtn">📌 এই হিসাবটা নাম দিয়ে সেভ করুন</button>
     <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
-    <ul class="hist" id="savedList"></ul>
+    <ul class="hist" id="savedList" style="max-height:260px"></ul>
     <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
 
-    <h3 class="setsec">☁️ Gmail Backup</h3>
-    <button class="setbtn" id="setBackupGmail">Gmail-এ Backup পাঠান</button>
-    <button class="setbtn" id="setSendGmail">Gmail দিয়ে হিসাব পাঠান</button>
-    <div class="field"><label for="restoreText">Backup ফিরিয়ে আনা</label>
-      <textarea id="restoreText" rows="3" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
-        style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
-    <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
-
-    <h3 class="setsec">🔐 Gmail Login Sync</h3>
-    <p class="sub">একই Gmail দিয়ে যেকোনো ফোনে login করলেই History, লাভ, ছাড়, বাকি — সব হিসাব চলে আসবে।</p>
-    <div class="sub" style="background:#1a1a1f;border:1px solid #d4af37;border-radius:12px;padding:10px 12px;line-height:1.7">
-      <b>কীভাবে করবেন:</b><br>
-      ১. নিচে আপনার <b>Gmail ঠিকানা</b> লিখুন<br>
-      ২. Calculator-এর জন্য <b>নতুন একটা password</b> বানান (Gmail-এর password দেবেন না)<br>
-      ৩. প্রথমবার হলে <b>“নতুন Account বানান”</b>, আগে বানানো থাকলে <b>“Login করুন”</b> চাপুন<br>
-      ৪. হয়ে গেলে সব হিসাব নিজে নিজে online save হবে ✅
-    </div>
+    <h3 class="setsec">✉️ Gmail connect</h3>
+    <p class="sub">একই Gmail দিয়ে যেকোনো ফোনে login করলেই History আর সেভ করা হিসাবসহ সব চলে আসবে।</p>
     <p class="sub" id="syncStatus" style="font-weight:700"></p>
     <div class="field"><label for="syncEmail">১. Gmail ঠিকানা</label>
       <div class="inwrap no-unit"><input id="syncEmail" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div></div>
@@ -238,6 +256,14 @@
     <button class="setbtn" id="syncLogin" style="font-weight:800">Login করুন (আগে account থাকলে)</button>
     <button class="setbtn" id="syncNow">এখনই Sync করুন</button>
     <button class="setbtn danger" id="syncLogout">Logout</button>
+    <details style="margin-top:14px">
+      <summary style="font-weight:600;cursor:pointer">☁️ Gmail Backup (মেইলে হিসাব পাঠানো / ফিরিয়ে আনা)</summary>
+      <button class="setbtn" id="setBackupGmail">Gmail-এ Backup পাঠান</button>
+      <div class="field" style="margin-top:12px"><label for="restoreText">Backup ফিরিয়ে আনা</label>
+        <textarea id="restoreText" rows="3" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
+          style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
+      <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
+    </details>
     <details style="margin-top:10px">
       <summary style="font-weight:600;cursor:pointer">⚙️ একবারের setup (শুধু প্রথমবার, AYLA-র সাহায্যে)</summary>
       <p class="sub" style="line-height:1.7">Login চালু করতে একবার Firebase setup লাগে। নিজে বুঝতে না পারলে চিন্তা নেই — AYLA-কে বলুন <b>“Gmail login setup করো”</b>, AYLA ধাপে ধাপে করে দেবে। Setup হয়ে গেলে এখানে দুটো জিনিস বসাতে হবে:</p>
@@ -247,11 +273,9 @@
         <div class="inwrap no-unit"><input id="syncProject" placeholder="personal-calculator-xxxxx" autocomplete="off"></div></div>
       <button class="setbtn" id="syncSaveConfig">Setup সেভ করুন</button>
     </details>
-    <h3 class="setsec">🗑 ডেটা মোছা</h3>
-    <button class="setbtn danger" id="setClearHist">History মুছুন</button>
-    <button class="setbtn danger" id="setClearMemory">মেমোরি (M) মুছুন</button>
-    <button class="setbtn danger" id="setClearBaki">বাকির তালিকা মুছুন</button>
-    <button class="setbtn danger" id="setClearAll">সব ডেটা মুছুন</button>
+
+    <h3 class="setsec">🪟 Pop-up</h3>
+    <button class="setbtn popupStart">সব অ্যাপের ওপরে ভাসমান Pop-up</button>
 
     <button class="setbtn" id="settingsClose" style="margin-top:22px">বন্ধ করুন</button>
   </div>
@@ -262,6 +286,7 @@
       <div class="card">
         <div class="hist-head">
           <h2>আগের হিসাব (History)</h2>
+          <button class="hist-clear" id="histClear" aria-label="History মুছুন">🗑</button>
         </div>
         <p class="sub">কোনো ফলাফলে চাপ দিলে সেটা আবার হিসাবে বসবে।</p>
         <div id="histTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700;text-align:right"></div>
@@ -397,9 +422,24 @@
   var BN = "০১২৩৪৫৬৭৮৯";
   var useBn = false;
   try { useBn = localStorage.getItem("bc_digits") === "bn"; } catch(e) { useBn = false; }
+  var liveTotal = false;
+  try { liveTotal = localStorage.getItem("bc_live_total") === "1"; } catch(e) { liveTotal = false; }
   function applyDigitLabel(){
     document.getElementById("digitSample").textContent = useBn ? "১২৩" : "123";
     document.getElementById("digitLabel").textContent = useBn ? "বাংলা সংখ্যা" : "English সংখ্যা";
+    var en = document.getElementById("langEn"), bn = document.getElementById("langBn");
+    if(en) en.classList.toggle("on", !useBn);
+    if(bn) bn.classList.toggle("on", useBn);
+  }
+  function applyLiveToggle(){
+    var t = document.getElementById("liveTotalToggle");
+    if(t) t.setAttribute("aria-checked", liveTotal ? "true" : "false");
+  }
+  function refreshLanguage(){
+    try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
+    applyDigitLabel();
+    renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
+    buildPad(); buildChips();
   }
   function buzz(){ try { if(navigator.vibrate) navigator.vibrate(8); } catch(e) {} }
 
@@ -456,11 +496,20 @@
   /* ---------- Digit toggle ---------- */
   applyDigitLabel();
   document.getElementById("digitToggle").addEventListener("click", function(){
-    useBn = !useBn;
-    try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
-    applyDigitLabel(); buzz();
-    renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
-    buildPad(); buildChips();
+    useBn = !useBn; buzz(); refreshLanguage();
+  });
+  document.getElementById("langEn").addEventListener("click", function(){
+    if(useBn){ useBn = false; buzz(); refreshLanguage(); }
+  });
+  document.getElementById("langBn").addEventListener("click", function(){
+    if(!useBn){ useBn = true; buzz(); refreshLanguage(); }
+  });
+  applyLiveToggle();
+  document.getElementById("liveTotalToggle").addEventListener("click", function(){
+    liveTotal = !liveTotal; buzz();
+    try { localStorage.setItem("bc_live_total", liveTotal ? "1" : "0"); } catch(e) {}
+    applyLiveToggle(); renderCalc();
+    toast(liveTotal ? "একসাথে যোগ চালু হয়েছে" : "একসাথে যোগ বন্ধ — = চাপলেই ফলাফল আসবে");
   });
 
   /* ---------- Calculator ---------- */
@@ -534,11 +583,18 @@
   function renderCalc(){
     exprEl.innerHTML = expr ? displayExpr(expr) : "&nbsp;";
     if(!expr){ resultEl.textContent = localize("0"); resultEl.style.fontSize = ""; document.getElementById("countBadge").style.display = "none"; return; }
-    var live = expr.replace(/[+\-×÷%]+$/, "");
-    try{ resultEl.textContent = fmt(evaluate(live)); }
-    catch(e){
-      var last = expr.match(/(\d+(\.\d*)?)$/);
-      resultEl.textContent = last ? displayExpr(last[1]) : localize("0");
+    if(liveTotal || justEval){
+      var live = expr.replace(/[+\-×÷%]+$/, "");
+      try{ resultEl.textContent = fmt(evaluate(live)); }
+      catch(e){
+        var last0 = expr.match(/(\d+(\.\d*)?)$/);
+        resultEl.textContent = last0 ? displayExpr(last0[1]) : localize("0");
+      }
+    } else {
+      // Live total OFF: big display shows only the number being typed,
+      // the running sum appears only after pressing =
+      var nums = expr.match(/\d+(\.\d*)?/g);
+      resultEl.textContent = nums ? displayExpr(nums[nums.length - 1]) : localize("0");
     }
     var cnt = (expr.match(/\d+(\.\d+)?/g) || []).length;
     var badge = document.getElementById("countBadge");
@@ -663,7 +719,7 @@
     if(savedSums.length){
       var sum = savedSums.reduce(function(a,it){ return a + it.val; }, 0);
       st.style.display = "";
-      st.textContent = "সেভ করা সব হিসাবের যোগফল: " +
+      st.textContent = localize(String(savedSums.length)) + "টা সেভ করা হিসাব — সব যোগফল: " +
         savedSums.map(function(it){ return fmt(it.val); }).join(" + ") +
         " = " + fmt(sum);
     } else st.style.display = "none";
@@ -672,10 +728,16 @@
       li.style.display = "flex"; li.style.gap = "8px"; li.style.alignItems = "stretch";
       var b = document.createElement("button");
       b.style.flex = "1";
-      b.innerHTML = '<span class="h-expr"></span><span class="h-val"></span>';
-      b.querySelector(".h-expr").textContent =
-        it.name + " — " + displayExpr(it.expr) + " =";
+      b.innerHTML = '<span class="h-name"></span><span class="h-expr"></span>' +
+        '<span class="h-val"></span><span class="h-date"></span>';
+      b.querySelector(".h-name").textContent = "📌 " + it.name;
+      b.querySelector(".h-expr").textContent = displayExpr(it.expr) + " =";
       b.querySelector(".h-val").textContent = fmt(it.val);
+      if(it.at){
+        var d = new Date(it.at);
+        b.querySelector(".h-date").textContent = localize(
+          d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear());
+      }
       b.addEventListener("pointerdown", function(e){
         e.preventDefault(); buzz();
         var v = String(Math.round(it.val * 1e10) / 1e10);
@@ -934,43 +996,23 @@
   document.getElementById("settingsClose").addEventListener("click", function(){
     settingsPanel.hidden = true;
   });
-  function armDelete(id, label, action){
-    var btn = document.getElementById(id), armed = false, timer;
+  (function(){
+    var btn = document.getElementById("histClear"), armed = false, timer;
     btn.addEventListener("click", function(){
       buzz();
+      if(!history.length){ toast("History খালি আছে"); return; }
       if(!armed){
-        armed = true;
-        btn.textContent = "নিশ্চিত? আবার চাপুন — " + label;
-        timer = setTimeout(function(){ armed = false; btn.textContent = label; }, 3000);
+        armed = true; btn.classList.add("armed"); btn.textContent = "নিশ্চিত?";
+        timer = setTimeout(function(){
+          armed = false; btn.classList.remove("armed"); btn.textContent = "🗑";
+        }, 3000);
         return;
       }
-      clearTimeout(timer); armed = false; btn.textContent = label;
-      action();
+      clearTimeout(timer); armed = false;
+      btn.classList.remove("armed"); btn.textContent = "🗑";
+      history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
     });
-  }
-  armDelete("setClearHist", "🗑 History মুছুন", function(){
-    history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
-  });
-  armDelete("setClearMemory", "🗑 মেমোরি (M) মুছুন", function(){
-    memoryVal = 0; saveMemory(); renderMemory(); toast("মেমোরি মুছে গেছে");
-  });
-  armDelete("setClearBaki", "🗑 বাকির তালিকা মুছুন", function(){
-    dues = []; saveDues(); renderDue(); toast("বাকির তালিকা মুছে গেছে");
-  });
-  armDelete("setClearAll", "🗑 সব ডেটা মুছুন", function(){
-    history = []; saveHistory(); renderHist();
-    memoryVal = 0; saveMemory(); renderMemory();
-    dues = []; saveDues(); renderDue();
-    savedSums = []; saveSaved(); renderSaved();
-    toast("সব ডেটা মুছে গেছে");
-  });
-  ["splitStart"].forEach(function(id){
-   document.getElementById(id).addEventListener("click", function(){
-    buzz();
-    if(window.Android && window.Android.startSplit) window.Android.startSplit();
-    else toast("এটা শুধু অ্যাপে চলবে");
-   });
-  });
+  })();
   document.querySelectorAll(".popupStart").forEach(function(btn){
     btn.addEventListener("click", function(){
       buzz();
@@ -978,27 +1020,11 @@
       else toast("Pop-up শুধু অ্যাপে চলবে");
     });
   });
-  document.getElementById("setSendGmail").addEventListener("click", function(){
-    buzz();
-    var lines = ["Personal Calculator — হিসাব", "----------------", "History:"];
-    if(history.length){
-      var sum = 0;
-      history.forEach(function(h){
-        sum += h.val;
-        lines.push(displayExpr(h.expr) + " = " + fmt(h.val));
-      });
-      lines.push("সব হিসাবের যোগফল = " + fmt(sum));
-    } else lines.push("(কোনো হিসাব নেই)");
-    lines.push("", "মেমোরি (M) = " + fmt(memoryVal), "", savedText(), "", dueText());
-    var url = "mailto:?subject=" + encodeURIComponent("Personal Calculator হিসাব") +
-      "&body=" + encodeURIComponent(lines.join("\n"));
-    window.location.href = url;
-  });
   function backupData(){
     return {
       app: "Personal Calculator", v: 1,
       history: history, memory: memoryVal, dues: dues, saved: savedSums,
-      digits: useBn ? "bn" : "en"
+      digits: useBn ? "bn" : "en", liveTotal: liveTotal
     };
   }
   document.getElementById("setBackupGmail").addEventListener("click", function(){
@@ -1058,8 +1084,10 @@
         typeof it.expr === "string" && isFinite(it.val);
     }).slice(0, 100) : savedSums;
     useBn = data.digits === "bn";
+    liveTotal = data.liveTotal === true;
     try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
-    saveHistory(); saveMemory(); saveDues(); saveSaved(); applyDigitLabel();
+    try { localStorage.setItem("bc_live_total", liveTotal ? "1" : "0"); } catch(e) {}
+    saveHistory(); saveMemory(); saveDues(); saveSaved(); applyDigitLabel(); applyLiveToggle();
     renderCalc(); renderHist(); renderMemory(); renderSaved(); calcProfit(); calcDiscount(); calcBaki(); renderDue();
     buildPad(); buildChips();
     document.getElementById("restoreText").value = "";
@@ -1092,7 +1120,8 @@
       fields[id] = document.getElementById(id).value;
     });
     return { app:"Personal Calculator", v:2, history:history,
-      memory:memoryVal, dues:dues, saved:savedSums, digits: useBn ? "bn" : "en", fields:fields };
+      memory:memoryVal, dues:dues, saved:savedSums, digits: useBn ? "bn" : "en",
+      liveTotal: liveTotal, fields:fields };
   }
   function applyState(data){
     if(!data || data.app !== "Personal Calculator") return false;
@@ -1109,6 +1138,11 @@
         typeof it.expr === "string" && isFinite(it.val);
     }).slice(0, 100);
     useBn = data.digits === "bn";
+    if(typeof data.liveTotal === "boolean"){
+      liveTotal = data.liveTotal;
+      try { localStorage.setItem("bc_live_total", liveTotal ? "1" : "0"); } catch(e) {}
+      applyLiveToggle();
+    }
     try { localStorage.setItem("bc_digits", useBn ? "bn" : "en"); } catch(e) {}
     if(data.fields) FIELD_IDS.forEach(function(id){
       if(typeof data.fields[id] === "string")
