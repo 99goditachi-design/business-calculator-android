@@ -393,7 +393,7 @@
         <textarea id="restoreText" rows="3" placeholder="Gmail-এর backup মেইল থেকে পুরো লেখাটা কপি করে এখানে বসান"
           style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:12px;font:inherit"></textarea></div>
       <button class="setbtn" id="setRestore">↩️ Backup ফিরিয়ে আনুন</button>
-      <p class="sub" style="line-height:1.7;margin-top:18px">⚙️ একবারের setup (শুধু প্রথমবার) — AYLA-কে বলুন <b>“Gmail login setup করো”</b>, AYLA ধাপে ধাপে করে দেবে।</p>
+      <p class="sub" style="line-height:1.7;margin-top:18px">⚙️ Setup করা আছে — কিছু বদলাতে হবে না। শুধু অন্য Firebase project ব্যবহার করতে চাইলে এখানে বদলান।</p>
       <div class="field" style="margin-top:10px"><label for="syncApiKey">Firebase API key</label>
         <div class="inwrap no-unit"><input id="syncApiKey" placeholder="AIza..." autocomplete="off"></div></div>
       <div class="field"><label for="syncProject">Firebase Project ID</label>
@@ -1243,10 +1243,29 @@
   /* ---------- Gmail login sync (Firebase) ---------- */
   var FIELD_IDS = ["pCost","pSell","pQty","pExtra","pWant",
     "dPrice","dPct","dQty","bName","bPrev","bBill","bPaid"];
-  var syncConfig = {apiKey:"", projectId:""};
+  /* Firebase web config is a public client identifier (not a secret);
+     access is controlled by Auth + Firestore per-user rules. */
+  var DEFAULT_SYNC_CONFIG = {
+    apiKey:"AIzaSyDrjrBSQBgdnqbwI4v3inC-DKq_xwXJRHE",
+    authDomain:"personal-calculator-623d9.firebaseapp.com",
+    projectId:"personal-calculator-623d9",
+    storageBucket:"personal-calculator-623d9.firebasestorage.app",
+    messagingSenderId:"715500167470",
+    appId:"1:715500167470:web:da2a45d4503d393169dabf",
+    measurementId:"G-5R1JXF32RJ"
+  };
+  var syncConfig = Object.assign({}, DEFAULT_SYNC_CONFIG);
   var syncAuth = null, syncIdToken = "", syncTokenExp = 0;
   var applyingSync = false, syncTimer = null;
-  try { syncConfig = JSON.parse(localStorage.getItem("bc_sync_config") || "{}"); } catch(e) {}
+  try {
+    var storedSyncConfig = JSON.parse(localStorage.getItem("bc_sync_config") || "{}");
+    /* "আরও (setup/backup)" override wins, but empty saved values
+       fall back to the built-in default so login always works. */
+    Object.keys(storedSyncConfig).forEach(function(k){
+      if(typeof storedSyncConfig[k] === "string" && storedSyncConfig[k].trim())
+        syncConfig[k] = storedSyncConfig[k].trim();
+    });
+  } catch(e) {}
   try { syncAuth = JSON.parse(localStorage.getItem("bc_sync_auth") || "null"); } catch(e) {}
   document.getElementById("syncApiKey").value = syncConfig.apiKey || "";
   document.getElementById("syncProject").value = syncConfig.projectId || "";
@@ -1473,10 +1492,12 @@
   });
   document.getElementById("syncSaveConfig").addEventListener("click", function(){
     buzz();
-    syncConfig = {
-      apiKey: document.getElementById("syncApiKey").value.trim(),
-      projectId: document.getElementById("syncProject").value.trim()
-    };
+    syncConfig = Object.assign({}, DEFAULT_SYNC_CONFIG, syncConfig, {
+      apiKey: document.getElementById("syncApiKey").value.trim() || DEFAULT_SYNC_CONFIG.apiKey,
+      projectId: document.getElementById("syncProject").value.trim() || DEFAULT_SYNC_CONFIG.projectId
+    });
+    document.getElementById("syncApiKey").value = syncConfig.apiKey;
+    document.getElementById("syncProject").value = syncConfig.projectId;
     try { localStorage.setItem("bc_sync_config", JSON.stringify(syncConfig)); } catch(e) {}
     toast("Sync setup সেভ হয়েছে");
     syncStatus("Setup সেভ হয়েছে। এখন Gmail আর password দিয়ে Login করুন।");
