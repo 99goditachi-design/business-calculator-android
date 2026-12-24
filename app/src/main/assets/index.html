@@ -170,7 +170,10 @@
   body.popup .calc-grid>div:last-child{flex:1;display:flex;flex-direction:column;min-height:0}
   body.popup .pad{flex:1;grid-template-rows:repeat(5,1fr);min-height:0}
   body.popup .key{min-height:0;height:100%}
-  body.popup .topbar, body.popup .calc-grid>.card, body.popup #settingsPanel{display:none !important}
+  body.popup .topbar, body.popup .calc-grid>.card, body.popup #settingsPanel, body.popup #folderPanel{display:none !important}
+  .danger-btn{background:linear-gradient(145deg,#e05555,#b02a2a) !important;color:#fff !important;border:0 !important;font-weight:800}
+  #folderList{max-height:none}
+  .buildstamp{color:#8a8a94;font-size:12.5px;font-weight:600;margin-top:4px}
   body.popup #view-calc.active{min-height:0}
   body.popup .display{min-height:86px;padding:12px 14px 10px;margin-top:0}
   body.popup .result{font-size:40px}
@@ -340,11 +343,13 @@
     </nav>
     <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
     <button class="digits popupStart" aria-label="সব অ্যাপের ওপরে ভাসমান Pop-up"><b>🪟</b><span>Pop-up</span></button>
+    <button class="digits" id="folderToggle" aria-label="সেভ করা হিসাবের folder"><b>📁</b><span>সেভ হিসাব</span></button>
     <button class="digits" id="settingsToggle" aria-label="Settings"><b>⚙️</b><span>Settings</span></button>
   </div>
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
+    <p class="buildstamp">Calculator Build 2 · version 1.1</p>
 
     <h3 class="setsec">🌐 Language / ভাষা</h3>
     <div class="langrow">
@@ -366,9 +371,8 @@
     <div class="field"><label for="saveName">হিসাবের নাম</label>
       <div class="inwrap no-unit"><input id="saveName" placeholder="যেমন: দোকান / রহিম / আজকের খরচ" autocomplete="off"></div></div>
     <button class="setbtn" id="saveSumBtn">📌 এই হিসাবটা নাম দিয়ে সেভ করুন</button>
-    <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
-    <ul class="hist" id="savedList" style="max-height:260px"></ul>
-    <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
+    <button class="setbtn" id="openFolderBtn" style="margin-top:12px">📁 সেভ করা হিসাবের folder খুলুন</button>
+    <p class="sub" id="savedCountLine" style="margin-top:8px"></p>
 
     <h3 class="setsec">✉️ Gmail</h3>
     <p class="sub">Gmail দিয়ে login করলে হিসাব online-এ সেভ থাকবে, phone বদলালেও ফিরে আসবে।</p>
@@ -405,6 +409,18 @@
     <button class="setbtn popupStart">সব অ্যাপের ওপরে ভাসমান Pop-up</button>
 
     <button class="setbtn" id="settingsClose" style="margin-top:22px">বন্ধ করুন</button>
+  </div>
+
+  <div class="card settings-panel" id="folderPanel" hidden>
+    <h2>📁 সেভ করা হিসাব</h2>
+    <p class="sub">নামে চাপ দিলে হিসাবটা আবার calculator-এ বসবে। 🗑 চাপলে আগে confirmation চাইবে, তারপর delete হবে।</p>
+    <div class="field"><label for="folderSearch">নাম দিয়ে খুঁজুন</label>
+      <div class="inwrap no-unit"><input id="folderSearch" placeholder="যেমন: Kaium" autocomplete="off"></div></div>
+    <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
+    <ul class="hist" id="savedList"></ul>
+    <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
+    <button class="setbtn danger" id="folderClearAll" style="margin-top:16px">🗑 সব সেভ করা হিসাব মুছুন</button>
+    <button class="setbtn" id="folderClose" style="margin-top:12px">বন্ধ করুন</button>
   </div>
 
   <!-- Calculator -->
@@ -535,6 +551,16 @@
     <div class="modal-row">
       <button class="setbtn" id="saveModalCancel">বাতিল</button>
       <button class="setbtn" id="saveModalOk">সেভ করুন</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-box">
+    <h3 id="confirmTitle">নিশ্চিত তো?</h3>
+    <p class="sub" id="confirmText"></p>
+    <div class="modal-row">
+      <button class="setbtn" id="confirmCancel">বাতিল</button>
+      <button class="setbtn danger-btn" id="confirmOk">Delete</button>
     </div>
   </div>
 </div>
@@ -862,6 +888,11 @@
   }
   function renderSaved(){
     var ul = document.getElementById("savedList"); ul.innerHTML = "";
+    var q = (document.getElementById("folderSearch").value || "").trim().toLowerCase();
+    var cl = document.getElementById("savedCountLine");
+    if(cl) cl.textContent = savedSums.length ?
+      localize(String(savedSums.length)) + "টা হিসাব folder-এ সেভ আছে।" :
+      "Folder খালি — এখনো কোনো হিসাব সেভ করা হয়নি।";
     document.getElementById("savedEmpty").style.display = savedSums.length ? "none" : "";
     var st = document.getElementById("savedTotal");
     if(savedSums.length){
@@ -872,6 +903,7 @@
         " = " + fmt(sum);
     } else st.style.display = "none";
     savedSums.forEach(function(it, idx){
+      if(q && it.name.toLowerCase().indexOf(q) < 0) return;
       var li = document.createElement("li");
       li.style.display = "flex"; li.style.gap = "8px"; li.style.alignItems = "stretch";
       var b = document.createElement("button");
@@ -892,6 +924,7 @@
         else { expr = v; justEval = true; }
         renderCalc();
         document.getElementById("settingsPanel").hidden = true;
+        document.getElementById("folderPanel").hidden = true;
         window.scrollTo({top:0, behavior:"smooth"});
       });
       var del = document.createElement("button");
@@ -900,9 +933,14 @@
       del.style.cssText = "border:1px solid var(--line);background:var(--surface2);" +
         "border-radius:12px;padding:0 14px;font-size:18px;cursor:pointer";
       onTap(del, function(){
-        savedSums.splice(idx, 1);
-        saveSaved(); renderSaved();
-        toast("সেভ করা হিসাব মুছে গেছে");
+        askConfirm("🗑 Delete করবে?",
+          it.name + "-এর হিসাব (" + fmt(it.val) + ") delete করবে? Delete হলে আর ফিরে আসবে না।",
+          "Delete", function(){
+            var i = savedSums.indexOf(it);
+            if(i >= 0) savedSums.splice(i, 1);
+            saveSaved(); renderSaved();
+            toast("সেভ করা হিসাব মুছে গেছে");
+          });
       });
       li.appendChild(b); li.appendChild(del); ul.appendChild(li);
     });
@@ -1077,7 +1115,15 @@
       amt.textContent = (d.due < 0 ? "অগ্রিম " : "") + taka(Math.abs(d.due));
       var del = document.createElement("button");
       del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", d.name + " মুছুন");
-      del.addEventListener("click", function(){ dues.splice(i,1); saveDues(); renderDue(); });
+      del.addEventListener("click", function(){
+        askConfirm("🗑 Delete করবে?",
+          d.name + "-এর বাকির হিসাব delete করবে? Delete হলে আর ফিরে আসবে না।",
+          "Delete", function(){
+            var j = dues.indexOf(d);
+            if(j >= 0) dues.splice(j,1);
+            saveDues(); renderDue();
+          });
+      });
       li.appendChild(who); li.appendChild(amt); li.appendChild(del);
       ul.appendChild(li);
     });
@@ -1133,32 +1179,77 @@
     document.getElementById(id).addEventListener("input", calcBaki);
   });
 
+  /* ---------- Confirm dialog + saved folder ---------- */
+  var confirmCb = null;
+  function askConfirm(title, text, okLabel, cb){
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmText").textContent = text;
+    document.getElementById("confirmOk").textContent = okLabel || "Delete";
+    confirmCb = cb;
+    document.getElementById("confirmModal").hidden = false;
+  }
+  document.getElementById("confirmCancel").addEventListener("click", function(){
+    buzz(); confirmCb = null;
+    document.getElementById("confirmModal").hidden = true;
+  });
+  document.getElementById("confirmModal").addEventListener("click", function(e){
+    if(e.target === this){ confirmCb = null; this.hidden = true; }
+  });
+  document.getElementById("confirmOk").addEventListener("click", function(){
+    buzz();
+    document.getElementById("confirmModal").hidden = true;
+    var cb = confirmCb; confirmCb = null;
+    if(cb) cb();
+  });
+  var folderPanel = document.getElementById("folderPanel");
+  function toggleFolder(force){
+    folderPanel.hidden = (force !== undefined) ? !force : !folderPanel.hidden;
+    if(!folderPanel.hidden){
+      document.getElementById("settingsPanel").hidden = true;
+      renderSaved();
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+  }
+  document.getElementById("folderToggle").addEventListener("pointerdown", function(e){
+    e.preventDefault(); buzz(); toggleFolder();
+  });
+  document.getElementById("openFolderBtn").addEventListener("click", function(){
+    buzz(); toggleFolder(true);
+  });
+  document.getElementById("folderClose").addEventListener("click", function(){
+    buzz(); folderPanel.hidden = true;
+  });
+  document.getElementById("folderSearch").addEventListener("input", renderSaved);
+  document.getElementById("folderClearAll").addEventListener("click", function(){
+    buzz();
+    if(!savedSums.length){ toast("Folder খালি আছে"); return; }
+    askConfirm("🗑 সব মুছবে?",
+      "সব " + localize(String(savedSums.length)) + "টা সেভ করা হিসাব delete করবে? Delete হলে আর ফিরে আসবে না।",
+      "সব Delete", function(){
+        savedSums = []; saveSaved(); renderSaved();
+        toast("সব সেভ করা হিসাব মুছে গেছে");
+      });
+  });
+
   /* ---------- Settings ---------- */
   var settingsPanel = document.getElementById("settingsPanel");
   document.getElementById("settingsToggle").addEventListener("pointerdown", function(e){
     e.preventDefault(); buzz();
     settingsPanel.hidden = !settingsPanel.hidden;
+    if(!settingsPanel.hidden) folderPanel.hidden = true;
   });
   document.getElementById("settingsClose").addEventListener("click", function(){
     settingsPanel.hidden = true;
   });
-  (function(){
-    var btn = document.getElementById("histClear"), armed = false, timer;
-    btn.addEventListener("click", function(){
-      buzz();
-      if(!history.length){ toast("History খালি আছে"); return; }
-      if(!armed){
-        armed = true; btn.classList.add("armed"); btn.textContent = "নিশ্চিত?";
-        timer = setTimeout(function(){
-          armed = false; btn.classList.remove("armed"); btn.textContent = "🗑";
-        }, 3000);
-        return;
-      }
-      clearTimeout(timer); armed = false;
-      btn.classList.remove("armed"); btn.textContent = "🗑";
-      history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
-    });
-  })();
+  document.getElementById("histClear").addEventListener("click", function(){
+    buzz();
+    if(!history.length){ toast("History খালি আছে"); return; }
+    askConfirm("🗑 History মুছবে?",
+      "সব History delete করবে? Delete হলে আর ফিরে আসবে না।",
+      "Delete", function(){
+        history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
+      });
+  });
   document.querySelectorAll(".popupStart").forEach(function(btn){
     btn.addEventListener("click", function(){
       buzz();
