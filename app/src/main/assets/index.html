@@ -359,6 +359,7 @@
   #savedList .n-sub b{color:#f3d67b;font-weight:800}
   #savedList .n-time{display:block;font-size:13px;color:#8a8a94;margin-top:6px}
   #savedList .h-check{float:right}
+  body.popup{touch-action:auto}
 </style>
 </head>
 <body>
@@ -602,7 +603,13 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-  if(location.search.indexOf("popup=1") >= 0) document.body.classList.add("popup");
+  if(location.search.indexOf("popup=1") >= 0){
+    document.body.classList.add("popup");
+    /* Background pop-up keeps zoom in/out; main app zoom stays off */
+    var vp = document.querySelector('meta[name="viewport"]');
+    if(vp) vp.setAttribute("content",
+      "width=device-width, initial-scale=1, viewport-fit=cover");
+  }
 (function(){
   "use strict";
   var BN = "০১২৩৪৫৬৭৮৯";
