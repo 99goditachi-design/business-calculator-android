@@ -84,6 +84,17 @@
     border-radius:12px;padding:10px 14px;min-height:48px}
   .hist .h-expr{display:block;color:var(--muted);font-size:14px}
   .hist .h-val{display:block;font-size:20px;font-weight:700}
+  #savedList button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+  #savedList button.selected{border-color:var(--accent);background:var(--accent-soft);
+    box-shadow:0 0 0 2px var(--accent) inset}
+  #savedList .h-check{display:none;color:var(--accent);font-weight:800}
+  #savedList button.selected .h-check{display:inline}
+  .selbar{display:flex;gap:8px;align-items:center;background:var(--accent-soft);
+    border:1px solid var(--accent);border-radius:14px;padding:10px 12px;margin:10px 0}
+  .selbar span{flex:1;font-weight:700}
+  .selbar button{border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer}
+  .selbar button.sel-del{background:var(--red,#c0392b);color:#fff;border-color:transparent}
   .empty{color:var(--muted);font-size:15px;margin:0;line-height:1.6}
 
   /* Forms */
@@ -349,7 +360,7 @@
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <p class="buildstamp">Calculator Build 2 · version 1.1</p>
+    <p class="buildstamp">Calculator Build 3 · version 1.2</p>
 
     <h3 class="setsec">🌐 Language / ভাষা</h3>
     <div class="langrow">
@@ -413,10 +424,15 @@
 
   <div class="card settings-panel" id="folderPanel" hidden>
     <h2>📁 সেভ করা হিসাব</h2>
-    <p class="sub">নামে চাপ দিলে হিসাবটা আবার calculator-এ বসবে। 🗑 চাপলে আগে confirmation চাইবে, তারপর delete হবে।</p>
+    <p class="sub">নামে চাপ দিলে হিসাবটা আবার calculator-এ বসবে। Delete করতে হিসাবটা কিছুক্ষণ চেপে ধরুন — select হলে Delete চাপুন, confirmation-এর পর delete হবে।</p>
     <div class="field"><label for="folderSearch">নাম দিয়ে খুঁজুন</label>
       <div class="inwrap no-unit"><input id="folderSearch" placeholder="যেমন: Kaium" autocomplete="off"></div></div>
     <div id="savedTotal" style="display:none;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:700;text-align:right"></div>
+    <div class="selbar" id="selBar" hidden>
+      <span id="selCount"></span>
+      <button id="selCancel" type="button">বাতিল</button>
+      <button id="selDelete" class="sel-del" type="button">🗑 Delete</button>
+    </div>
     <ul class="hist" id="savedList"></ul>
     <p class="empty" id="savedEmpty">এখনো কোনো হিসাব নাম দিয়ে সেভ করা হয়নি।</p>
     <button class="setbtn danger" id="folderClearAll" style="margin-top:16px">🗑 সব সেভ করা হিসাব মুছুন</button>
@@ -886,7 +902,26 @@
     } else lines.push("(কোনো সেভ করা হিসাব নেই)");
     return lines.join("\n");
   }
+  /* Long-press select mode for saved folder (no per-item delete button) */
+  var selMode = false, selItems = [];
+  function updateSelBar(){
+    var bar = document.getElementById("selBar");
+    if(!bar) return;
+    bar.hidden = !selMode;
+    document.getElementById("selCount").textContent =
+      localize(String(selItems.length)) + "টা select হয়েছে";
+  }
+  function clearSelection(){
+    selMode = false; selItems = []; updateSelBar();
+  }
+  function toggleSelect(it){
+    var i = selItems.indexOf(it);
+    if(i >= 0) selItems.splice(i, 1); else selItems.push(it);
+    if(!selItems.length) selMode = false;
+    renderSaved();
+  }
   function renderSaved(){
+    updateSelBar();
     var ul = document.getElementById("savedList"); ul.innerHTML = "";
     var q = (document.getElementById("folderSearch").value || "").trim().toLowerCase();
     var cl = document.getElementById("savedCountLine");
@@ -905,11 +940,11 @@
     savedSums.forEach(function(it, idx){
       if(q && it.name.toLowerCase().indexOf(q) < 0) return;
       var li = document.createElement("li");
-      li.style.display = "flex"; li.style.gap = "8px"; li.style.alignItems = "stretch";
       var b = document.createElement("button");
       b.style.flex = "1";
-      b.innerHTML = '<span class="h-name"></span><span class="h-expr"></span>' +
-        '<span class="h-val"></span><span class="h-date"></span>';
+      if(selItems.indexOf(it) >= 0) b.className = "selected";
+      b.innerHTML = '<span class="h-check">✅ </span><span class="h-name"></span>' +
+        '<span class="h-expr"></span><span class="h-val"></span><span class="h-date"></span>';
       b.querySelector(".h-name").textContent = "📌 " + it.name;
       b.querySelector(".h-expr").textContent = displayExpr(it.expr) + " =";
       b.querySelector(".h-val").textContent = fmt(it.val);
@@ -918,31 +953,49 @@
         b.querySelector(".h-date").textContent = localize(
           d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear());
       }
-      onTap(b, function(){
-        var v = String(Math.round(it.val * 1e10) / 1e10);
-        if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
-        else { expr = v; justEval = true; }
-        renderCalc();
-        document.getElementById("settingsPanel").hidden = true;
-        document.getElementById("folderPanel").hidden = true;
-        window.scrollTo({top:0, behavior:"smooth"});
+      /* Short tap = reuse (or toggle in select mode).
+         Long-press (~500ms, no scroll) = select for delete. */
+      var down = null, longTimer = null, longFired = false;
+      function cancelLong(){ if(longTimer){ clearTimeout(longTimer); longTimer = null; } }
+      b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+      b.addEventListener("pointerdown", function(e){
+        down = {x:e.clientX, y:e.clientY, t:Date.now(), id:e.pointerId};
+        longFired = false;
+        cancelLong();
+        longTimer = setTimeout(function(){
+          longTimer = null; longFired = true;
+          try { if(navigator.vibrate) navigator.vibrate(40); } catch(err) {}
+          selMode = true;
+          toggleSelect(it);
+        }, 500);
       });
-      var del = document.createElement("button");
-      del.textContent = "🗑";
-      del.setAttribute("aria-label", "মুছুন");
-      del.style.cssText = "border:1px solid var(--line);background:var(--surface2);" +
-        "border-radius:12px;padding:0 14px;font-size:18px;cursor:pointer";
-      onTap(del, function(){
-        askConfirm("🗑 Delete করবে?",
-          it.name + "-এর হিসাব (" + fmt(it.val) + ") delete করবে? Delete হলে আর ফিরে আসবে না।",
-          "Delete", function(){
-            var i = savedSums.indexOf(it);
-            if(i >= 0) savedSums.splice(i, 1);
-            saveSaved(); renderSaved();
-            toast("সেভ করা হিসাব মুছে গেছে");
-          });
+      b.addEventListener("pointermove", function(e){
+        if(down && e.pointerId === down.id){
+          var dx = e.clientX - down.x, dy = e.clientY - down.y;
+          if(Math.sqrt(dx*dx + dy*dy) > 10){ down = null; cancelLong(); }
+        }
       });
-      li.appendChild(b); li.appendChild(del); ul.appendChild(li);
+      b.addEventListener("pointerup", function(e){
+        cancelLong();
+        if(longFired){ longFired = false; down = null; return; }
+        if(down && e.pointerId === down.id &&
+           isTap(down, {x:e.clientX, y:e.clientY, t:Date.now()})){
+          buzz();
+          if(selMode){ toggleSelect(it); }
+          else {
+            var v = String(Math.round(it.val * 1e10) / 1e10);
+            if(/[+\-×÷%]$/.test(expr)){ expr = expr + v; justEval = false; }
+            else { expr = v; justEval = true; }
+            renderCalc();
+            document.getElementById("settingsPanel").hidden = true;
+            document.getElementById("folderPanel").hidden = true;
+            window.scrollTo({top:0, behavior:"smooth"});
+          }
+        }
+        down = null;
+      });
+      b.addEventListener("pointercancel", function(){ down = null; cancelLong(); });
+      li.appendChild(b); ul.appendChild(li);
     });
   }
   document.getElementById("saveSumBtn").addEventListener("click", function(){
@@ -1204,6 +1257,7 @@
   var folderPanel = document.getElementById("folderPanel");
   function toggleFolder(force){
     folderPanel.hidden = (force !== undefined) ? !force : !folderPanel.hidden;
+    clearSelection();
     if(!folderPanel.hidden){
       document.getElementById("settingsPanel").hidden = true;
       renderSaved();
@@ -1217,7 +1271,26 @@
     buzz(); toggleFolder(true);
   });
   document.getElementById("folderClose").addEventListener("click", function(){
-    buzz(); folderPanel.hidden = true;
+    buzz(); clearSelection(); folderPanel.hidden = true;
+  });
+  document.getElementById("selCancel").addEventListener("click", function(){
+    buzz(); clearSelection(); renderSaved();
+  });
+  document.getElementById("selDelete").addEventListener("click", function(){
+    buzz();
+    if(!selItems.length) return;
+    var picked = selItems.slice();
+    var text = (picked.length === 1)
+      ? picked[0].name + "-এর হিসাব (" + fmt(picked[0].val) + ") delete করবে? Delete হলে আর ফিরে আসবে না।"
+      : localize(String(picked.length)) + "টা হিসাব (" +
+        picked.map(function(it){ return it.name; }).join(", ") +
+        ") delete করবে? Delete হলে আর ফিরে আসবে না।";
+    askConfirm("🗑 Delete করবে?", text, "Delete", function(){
+      savedSums = savedSums.filter(function(it){ return picked.indexOf(it) < 0; });
+      clearSelection();
+      saveSaved(); renderSaved();
+      toast("সেভ করা হিসাব মুছে গেছে");
+    });
   });
   document.getElementById("folderSearch").addEventListener("input", renderSaved);
   document.getElementById("folderClearAll").addEventListener("click", function(){
@@ -1226,7 +1299,7 @@
     askConfirm("🗑 সব মুছবে?",
       "সব " + localize(String(savedSums.length)) + "টা সেভ করা হিসাব delete করবে? Delete হলে আর ফিরে আসবে না।",
       "সব Delete", function(){
-        savedSums = []; saveSaved(); renderSaved();
+        savedSums = []; clearSelection(); saveSaved(); renderSaved();
         toast("সব সেভ করা হিসাব মুছে গেছে");
       });
   });
