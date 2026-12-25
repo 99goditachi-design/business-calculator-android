@@ -52,6 +52,9 @@ class MainActivity : Activity() {
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
 
         webView.addJavascriptInterface(PopupBridge(), "Android")
         setContentView(webView)
