@@ -407,7 +407,7 @@
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <p class="buildstamp">Calculator 2.2 · Build 7</p>
+    <p class="buildstamp">Calculator 2.3 · Build 8</p>
 
     <h3 class="setsec">🧮 সব হিসাবের option</h3>
     <div class="menugrid">
@@ -460,6 +460,13 @@
     <button class="setbtn" id="syncLogin" hidden>Login করুন</button>
     <button class="setbtn" id="syncNow" hidden>এখনই Sync করুন</button>
     <button class="setbtn" id="syncRestore" hidden>🔄 Online থেকে হিসাব আনুন</button>
+    <h3 class="setsec">🛡️ Data সুরক্ষা (Backup)</h3>
+    <p class="sub" id="syncCounts">Login থাকলে সেভ হিসাব, History, বাকি, রেট আর setting — সব online-এ সেভ থাকে। নতুন phone-এ login করলেই সব ফিরে আসবে।</p>
+    <div id="backupList"></div>
+    <button class="setbtn" id="backupNow" hidden>🛡️ এখনই online backup রাখুন</button>
+    <button class="setbtn" id="exportBackup" style="margin-top:12px">📤 Backup file পাঠান / সেভ করুন</button>
+    <div class="field" style="margin-top:12px"><label for="importFile">Backup file থেকে ফিরিয়ে আনুন</label>
+      <div class="inwrap no-unit"><input id="importFile" type="file" accept=".json,application/json,text/plain"></div></div>
     <details class="gmail-more">
       <summary>আরও (setup / backup)</summary>
       <p class="sub" style="margin-top:10px">☁️ Gmail Backup — মেইলে হিসাব পাঠানো / ফিরিয়ে আনা</p>
@@ -746,6 +753,27 @@
     buildPad(); buildChips(); buildRateChips();
   }
   function buzz(){ try { if(navigator.vibrate) navigator.vibrate(8); } catch(e) {} }
+  /* Tombstones: intentional deletes are remembered so sync merge does
+     not resurrect them; an accidental empty local has NO tombstones,
+     so it can never wipe cloud data. */
+  var tombstones = {saved:[], dues:[], history:[]};
+  try { var _tb = JSON.parse(localStorage.getItem("bc_tombstones") || "{}");
+    ["saved","dues","history"].forEach(function(k){
+      if(Array.isArray(_tb[k])) tombstones[k] = _tb[k].slice(-300); });
+  } catch(e) {}
+  function saveTombstones(){
+    try { localStorage.setItem("bc_tombstones", JSON.stringify(tombstones)); } catch(e) {}
+  }
+  function addTomb(kind, key){
+    if(tombstones[kind].indexOf(key) < 0){
+      tombstones[kind].push(key);
+      tombstones[kind] = tombstones[kind].slice(-300);
+      saveTombstones();
+    }
+  }
+  function savedKey(it){ return [it.name||"", it.expr||"", it.val, it.at||""].join("|"); }
+  function dueKeyOf(d){ return [d.name||"", d.due, d.at||d.date||""].join("|"); }
+  function histKey(h){ return [h.expr||"", h.val, h.at||""].join("|"); }
 
   function localize(s){
     s = String(s);
@@ -932,7 +960,7 @@
       if(!expr) return;
       try{
         var v = evaluate(expr);
-        history.unshift({expr:expr, val:v});
+        history.unshift({expr:expr, val:v, at:Date.now()});
         if(history.length > 12) history.pop();
         saveHistory();
         expr = String(Math.round(v * 1e10) / 1e10);
@@ -1358,7 +1386,7 @@
           d.name + "-এর বাকির হিসাব delete করবে? Delete হলে আর ফিরে আসবে না।",
           "Delete", function(){
             var j = dues.indexOf(d);
-            if(j >= 0) dues.splice(j,1);
+            if(j >= 0){ addTomb("dues", dueKeyOf(d)); dues.splice(j,1); }
             saveDues(); renderDue();
           });
       });
@@ -1420,7 +1448,7 @@
     var nv = fn(v);
     if(!isFinite(nv)){ toast("এই হিসাবটা করা যাচ্ছে না"); return; }
     nv = Math.round(nv * 1e10) / 1e10;
-    history.unshift({expr: label + "(" + displayExpr(String(v)) + ")", val: nv});
+    history.unshift({expr: label + "(" + displayExpr(String(v)) + ")", val: nv, at:Date.now()});
     if(history.length > 12) history.pop();
     saveHistory(); renderHist();
     expr = String(nv); justEval = true; renderCalc();
@@ -1636,6 +1664,7 @@
         picked.map(function(it){ return it.name; }).join(", ") +
         ") delete করবে? Delete হলে আর ফিরে আসবে না।";
     askConfirm("🗑 Delete করবে?", text, "Delete", function(){
+      picked.forEach(function(it){ addTomb("saved", savedKey(it)); });
       savedSums = savedSums.filter(function(it){ return picked.indexOf(it) < 0; });
       clearSelection();
       saveSaved(); renderSaved();
@@ -1660,6 +1689,7 @@
     askConfirm("🗑 History মুছবে?",
       "সব History delete করবে? Delete হলে আর ফিরে আসবে না।",
       "Delete", function(){
+        history.forEach(function(h){ addTomb("history", histKey(h)); });
         history = []; saveHistory(); renderHist(); toast("History মুছে গেছে");
       });
   });
@@ -1672,9 +1702,11 @@
   });
   function backupData(){
     return {
-      app: "Personal Calculator", v: 1,
+      app: "Personal Calculator", v: 3, exportedAt: Date.now(),
       history: history, memory: memoryVal, dues: dues, saved: savedSums,
-      digits: useBn ? "bn" : "en", liveTotal: liveTotal
+      digits: useBn ? "bn" : "en", liveTotal: liveTotal,
+      rates: (function(){ try { return JSON.parse(localStorage.getItem("bc_rates") || "{}"); } catch(e){ return {}; } })(),
+      tombstones: tombstones
     };
   }
   document.getElementById("setBackupGmail").addEventListener("click", function(){
@@ -1790,15 +1822,21 @@
     document.getElementById("syncLogout").hidden = !loggedIn;
     document.getElementById("syncRestore").hidden = !loggedIn;
     document.getElementById("syncNow").hidden = !loggedIn;
+    document.getElementById("backupNow").hidden = !loggedIn;
+    updateSyncCounts();
   }
   function collectState(){
     var fields = {};
     FIELD_IDS.forEach(function(id){
       fields[id] = document.getElementById(id).value;
     });
-    return { app:"Personal Calculator", v:2, history:history,
-      memory:memoryVal, dues:dues, saved:savedSums, digits: useBn ? "bn" : "en",
-      liveTotal: liveTotal, fields:fields };
+    var rates = {};
+    try { rates = JSON.parse(localStorage.getItem("bc_rates") || "{}"); } catch(e) {}
+    return { app:"Personal Calculator", v:3, exportedAt:Date.now(),
+      history:history, memory:memoryVal, dues:dues, saved:savedSums,
+      digits: useBn ? "bn" : "en", liveTotal: liveTotal, fields:fields,
+      rates:rates, tombstones:tombstones,
+      settings:{digits: useBn ? "bn" : "en", liveTotal: liveTotal} };
   }
   function applyState(data){
     if(!data || data.app !== "Personal Calculator") return false;
@@ -1870,46 +1908,116 @@
   }
   function itemKey(it){ return [it.name||"", it.expr||"", it.val, it.at||""].join("|"); }
   function dueKey(d){ return [d.name||"", d.due, d.at||d.date||""].join("|"); }
+  function validSaved(a){ return (Array.isArray(a)?a:[]).filter(function(it){
+    return it && typeof it.name==="string" && typeof it.expr==="string" && isFinite(it.val); }); }
+  function validDues(a){ return (Array.isArray(a)?a:[]).filter(function(d){
+    return d && typeof d.name==="string" && isFinite(d.due); }); }
+  function validHist(a){ return (Array.isArray(a)?a:[]).filter(function(h){
+    return h && typeof h.expr==="string" && isFinite(h.val); }); }
+  function unionBy(local, cloud, keyFn, tombs){
+    var seen={}, out=[];
+    local.concat(cloud).forEach(function(it){
+      var k=keyFn(it);
+      if(tombs.indexOf(k)>=0 || seen[k]) return;
+      seen[k]=true; out.push(it);
+    });
+    return out;
+  }
   function mergeCloud(data){
-    /* Union merge: cloud records are NEVER lost to an empty/newer local.
-       Local-only records are kept too. Returns cloud saved count. */
+    /* Cloud-first union merge of EVERYTHING. Empty local can never
+       wipe cloud; only explicit tombstone deletes remove records. */
     if(!data || data.app !== "Personal Calculator") return -1;
     try { localStorage.setItem("bc_backup_before_restore",
       JSON.stringify(collectState())); } catch(e) {}
-    var cloudSaved = Array.isArray(data.saved) ? data.saved.filter(function(it){
-      return it && typeof it.name === "string" &&
-        typeof it.expr === "string" && isFinite(it.val);
-    }) : [];
-    var seen = {};
-    savedSums.forEach(function(it){ seen[itemKey(it)] = true; });
-    cloudSaved.forEach(function(it){
-      if(!seen[itemKey(it)]){ savedSums.push(it); seen[itemKey(it)] = true; }
+    if(data.tombstones) ["saved","dues","history"].forEach(function(k){
+      (Array.isArray(data.tombstones[k])?data.tombstones[k]:[]).forEach(function(key){
+        if(tombstones[k].indexOf(key)<0) tombstones[k].push(key); });
+      tombstones[k]=tombstones[k].slice(-300);
     });
-    savedSums = savedSums.slice(0, 200);
-    var cloudDues = Array.isArray(data.dues) ? data.dues.filter(function(d){
-      return d && typeof d.name === "string" && isFinite(d.due);
-    }) : [];
-    var dseen = {};
-    dues.forEach(function(d){ dseen[dueKey(d)] = true; });
-    cloudDues.forEach(function(d){
-      if(!dseen[dueKey(d)]){ dues.push(d); dseen[dueKey(d)] = true; }
-    });
-    if(!history.length && Array.isArray(data.history))
-      history = data.history.filter(function(h){
-        return h && typeof h.expr === "string" && isFinite(h.val);
-      }).slice(0, 12);
-    if(!memoryVal && isFinite(data.memory)) memoryVal = data.memory;
+    saveTombstones();
+    var cloudSaved=validSaved(data.saved);
+    savedSums=unionBy(savedSums,cloudSaved,savedKey,tombstones.saved).slice(0,300);
+    dues=unionBy(dues,validDues(data.dues),dueKeyOf,tombstones.dues).slice(0,300);
+    history=unionBy(history,validHist(data.history),histKey,tombstones.history)
+      .sort(function(a,b){return (b.at||0)-(a.at||0);}).slice(0,50);
+    if(!memoryVal && isFinite(data.memory)) memoryVal=data.memory;
+    var st=data.settings||data;
+    if(!localStorage.getItem("bc_digits") && st.digits){
+      useBn = st.digits==="bn";
+      try{localStorage.setItem("bc_digits",useBn?"bn":"en");}catch(e){}
+    }
+    if(typeof st.liveTotal==="boolean" && !localStorage.getItem("bc_live_total")){
+      liveTotal=st.liveTotal;
+      try{localStorage.setItem("bc_live_total",liveTotal?"1":"0");}catch(e){}
+      applyLiveToggle();
+    }
+    if(data.rates && (data.rates.bdt||data.rates.pkr) &&
+       !localStorage.getItem("bc_rates")){
+      try{localStorage.setItem("bc_rates",JSON.stringify(data.rates));}catch(e){}
+      if(data.rates.bdt) document.getElementById("rBdt").value=data.rates.bdt;
+      if(data.rates.pkr) document.getElementById("rPkr").value=data.rates.pkr;
+    }
     if(data.fields) FIELD_IDS.forEach(function(id){
-      var el = document.getElementById(id);
-      if(typeof data.fields[id] === "string" && data.fields[id] && !el.value)
-        el.value = data.fields[id];
+      var el=document.getElementById(id);
+      if(typeof data.fields[id]==="string" && data.fields[id] && !el.value)
+        el.value=data.fields[id];
     });
-    applyingSync = true;
-    saveHistory(); saveMemory(); saveDues(); saveSaved();
+    applyingSync=true;
+    saveHistory(); saveMemory(); saveDues(); saveSaved(); applyDigitLabel();
     renderCalc(); renderHist(); renderMemory(); renderSaved();
     calcProfit(); calcDiscount(); calcBaki(); renderDue(); calcRate(); calcSplit();
-    applyingSync = false;
+    buildPad(); buildChips();
+    applyingSync=false;
+    updateSyncCounts();
     return cloudSaved.length;
+  }
+  function fmtWhen(ts){
+    if(!ts) return "";
+    var d=new Date(ts);
+    return d.toLocaleDateString("en-GB")+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  }
+  function updateSyncCounts(extra){
+    var el=document.getElementById("syncCounts"); if(!el) return;
+    var last=0;
+    try{last=parseInt(localStorage.getItem("bc_last_sync")||"0",10)||0;}catch(e){}
+    el.textContent=(syncAuth&&syncAuth.email
+      ? "সব data online save আছে ✅ সেভ হিসাব "+savedSums.length+"টা · History "+
+        history.length+"টা · বাকি "+dues.length+"টা"+
+        (last?" · শেষ sync: "+fmtWhen(last):"")
+      : "Login থাকলে সেভ হিসাব, History, বাকি, রেট আর setting — সব online-এ সেভ থাকে। নতুন phone-এ login করলেই সব ফিরে আসবে।")
+      +(extra?" "+extra:"");
+  }
+  var cloudBackups=[];
+  function renderBackupList(){
+    var box=document.getElementById("backupList"); if(!box) return;
+    box.innerHTML="";
+    if(!cloudBackups.length) return;
+    var h=document.createElement("p"); h.className="sub";
+    h.textContent="🛡️ Online backup গুলো (আগের অবস্থা ফিরিয়ে আনা যাবে):";
+    box.appendChild(h);
+    cloudBackups.forEach(function(b,i){
+      var btn=document.createElement("button"); btn.className="setbtn";
+      btn.style.marginTop="8px";
+      btn.textContent="↩️ "+fmtWhen(b.at)+" — সেভ "+(b.counts?b.counts.saved:0)+
+        "টা · History "+(b.counts?b.counts.history:0)+"টা · বাকি "+(b.counts?b.counts.dues:0)+"টা";
+      btn.addEventListener("click",function(){
+        buzz();
+        askConfirm("🛡️ Backup ফিরিয়ে আনবে?",
+          fmtWhen(b.at)+"-এর backup-এর হিসাব এখনকার হিসাবের সঙ্গে যোগ হবে। কিছু মুছবে না।",
+          "ফিরিয়ে আনুন",function(){
+            try{
+              var data=JSON.parse(b.data);
+              /* restoring a backup must not re-apply its old tombstones */
+              delete data.tombstones;
+              var n=mergeCloud(data);
+              toast("Backup থেকে হিসাব ফিরে এসেছে sir");
+              syncStatus("Backup ফিরিয়ে আনা হয়েছে — মোট সেভ হিসাব এখন "+savedSums.length+"টা।");
+              if(window.__bcSync) window.__bcSync();
+            }catch(e){ toast("Backup পড়া যাচ্ছে না"); }
+          });
+      });
+      box.appendChild(btn);
+    });
   }
   async function fetchCloud(){
     var token = await ensureToken();
@@ -1921,6 +2029,9 @@
     if(!raw) return null;
     var data = JSON.parse(raw);
     var f = doc.fields || {};
+    try{ cloudBackups = JSON.parse((f.backups && f.backups.stringValue) || "[]");
+      if(!Array.isArray(cloudBackups)) cloudBackups=[]; }catch(e){ cloudBackups=[]; }
+    renderBackupList();
     data.__cloudUpdated = parseInt(
       (f.updatedAt && (f.updatedAt.integerValue || f.updatedAt.stringValue)) || "0", 10) || 0;
     return data;
@@ -1928,32 +2039,49 @@
   function localIsEmpty(){
     return !savedSums.length && !dues.length && !history.length;
   }
-  async function uploadSync(){
+  async function uploadSync(forceBackup){
     if(!syncReady()) return;
-    /* NEVER overwrite cloud before checking it this session, and never
-       upload an empty local over a non-empty cloud. */
     if(!cloudChecked || localIsEmpty()){
       var cloud = await fetchCloud();
       cloudChecked = true;
       if(cloud){
         var cloudCount = Array.isArray(cloud.saved) ? cloud.saved.length : 0;
         var cloudDues = Array.isArray(cloud.dues) ? cloud.dues.length : 0;
-        if(localIsEmpty() && (cloudCount || cloudDues)){
-          var n = mergeCloud(cloud);
-          syncStatus("Online থেকে " + n + "টা সেভ হিসাব এসেছে: " + syncAuth.email);
-          return;
+        var cloudHist = Array.isArray(cloud.history) ? cloud.history.length : 0;
+        if(cloudCount || cloudDues || cloudHist) mergeCloud(cloud);
+        if(localIsEmpty() && (cloudCount || cloudDues || cloudHist)){
+          syncStatus("Online থেকে সব হিসাব এসেছে: " + syncAuth.email);
+          updateSyncCounts(); return;
         }
-        if(cloudCount || cloudDues) mergeCloud(cloud);
       }
     }
+    /* Rotate dated backup snapshots inside the same doc (rules-safe):
+       keep previous cloud state + up to 3 snapshots, throttled. */
+    var now=Date.now(), lastB=0;
+    try{lastB=parseInt(localStorage.getItem("bc_last_backup")||"0",10)||0;}catch(e){}
+    if(forceBackup || now-lastB > 6*3600*1000){
+      try{
+        var prev=await fetchCloud();
+        if(prev && ((prev.saved||[]).length || (prev.dues||[]).length || (prev.history||[]).length)){
+          var snap={at:prev.__cloudUpdated||now,
+            counts:{saved:(prev.saved||[]).length,history:(prev.history||[]).length,dues:(prev.dues||[]).length},
+            data:JSON.stringify(prev)};
+          var same=cloudBackups.some(function(b){return b.at===snap.at;});
+          if(!same) cloudBackups.unshift(snap);
+          cloudBackups=cloudBackups.slice(0,3);
+        }
+      }catch(e){}
+      try{localStorage.setItem("bc_last_backup",String(now));}catch(e){}
+    }
     var token = await ensureToken();
-    var t = localUpdated() || Date.now();
+    var t = Date.now(); setLocalUpdated(t);
     var res = await fetch(docUrl(), {
       method:"PATCH",
       headers:{"Content-Type":"application/json",
         "Authorization":"Bearer " + token},
       body: JSON.stringify({fields:{
         data:{stringValue: JSON.stringify(collectState())},
+        backups:{stringValue: JSON.stringify(cloudBackups)},
         updatedAt:{integerValue: String(t)}
       }})
     });
@@ -1961,7 +2089,9 @@
       var err = await res.json().catch(function(){ return {}; });
       throw new Error(err.error && err.error.message || "upload failed");
     }
-    syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব হিসাব online save আছে।");
+    try{localStorage.setItem("bc_last_sync",String(t));}catch(e){}
+    renderBackupList(); updateSyncCounts();
+    syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব data online save আছে ✅");
   }
   async function downloadSync(force){
     if(!syncReady()) return false;
@@ -1973,8 +2103,10 @@
     var n = mergeCloud(cloud);
     if(n < 0) return false;
     if(cloud.__cloudUpdated) setLocalUpdated(Math.max(localUpdated(), cloud.__cloudUpdated));
-    syncStatus("Online থেকে " + n + "টা সেভ হিসাব এসেছে: " + syncAuth.email +
-      " — মোট এখন " + savedSums.length + "টা।");
+    try{localStorage.setItem("bc_last_sync",String(Date.now()));}catch(e){}
+    updateSyncCounts();
+    syncStatus("Online থেকে সব এসেছে: সেভ হিসাব " + savedSums.length +
+      "টা · History " + history.length + "টা · বাকি " + dues.length + "টা ✅");
     return true;
   }
   async function syncAfterLogin(isNew){
@@ -1982,7 +2114,8 @@
     try {
       cloudChecked = false;
       var got = await downloadSync(true);
-      if(!got) await uploadSync();
+      await uploadSync(true);
+      if(got) toast("সব হিসাব ফিরে এসেছে sir ✅");
     } catch(e) {
       syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট আর setup দেখুন।");
     }
@@ -2105,8 +2238,53 @@
     syncAuth = null; syncIdToken = ""; cloudChecked = false;
     try { localStorage.removeItem("bc_sync_auth"); } catch(e) {}
     updateGmailUI();
-    syncStatus("Logout হয়েছে। হিসাব এই ফোনেই আছে, online sync বন্ধ।");
+    syncStatus("Logout হয়েছে। Online-এ হিসাব সেভ আছে — আবার login করলেই সব ফিরে আসবে।"); updateSyncCounts();
   });
+  document.getElementById("backupNow").addEventListener("click",function(){
+    buzz();
+    if(!syncReady()){ syncStatus("আগে Gmail দিয়ে Login করুন sir।"); return; }
+    syncStatus("Online backup রাখা হচ্ছে...");
+    uploadSync(true).then(function(){
+      toast("Online backup হয়ে গেছে sir 🛡️"); renderBackupList();
+    }).catch(function(e){ syncStatus("Backup হয়নি: "+e.message); });
+  });
+  document.getElementById("exportBackup").addEventListener("click",function(){
+    buzz();
+    var data=collectState();
+    var text=JSON.stringify(data,null,2);
+    var name="calculator-backup-"+new Date().toISOString().slice(0,10)+".json";
+    if(navigator.share){
+      navigator.share({title:"Calculator Backup",text:text}).catch(function(){});
+    } else {
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+      a.download=name; a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    }
+    toast("Backup file তৈরি sir 📤");
+  });
+  document.getElementById("importFile").addEventListener("change",function(e){
+    var f=e.target.files && e.target.files[0]; if(!f) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var raw=String(reader.result||"");
+        var data=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
+        if(!data || data.app!=="Personal Calculator"){ toast("এটা এই অ্যাপের backup নয়"); return; }
+        askConfirm("📥 Backup ফিরিয়ে আনবে?",
+          "File-এর হিসাব এখনকার হিসাবের সঙ্গে যোগ হবে। কিছু মুছবে না।",
+          "ফিরিয়ে আনুন",function(){
+            delete data.tombstones;
+            mergeCloud(data);
+            toast("Backup file থেকে সব ফিরে এসেছে sir ✅");
+            if(window.__bcSync) window.__bcSync();
+          });
+      }catch(err){ toast("Backup file পড়া যাচ্ছে না"); }
+      e.target.value="";
+    };
+    reader.readAsText(f);
+  });
+
   updateGmailUI();
   if(syncReady()){
     syncStatus("Login করা আছে: " + syncAuth.email + " — হিসাব online-এ সেভ হচ্ছে।");
