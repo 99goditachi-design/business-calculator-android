@@ -156,13 +156,17 @@ class PopupService : Service() {
             setOnClickListener { minimize() }
         }
         val closeBtn = Button(this).apply {
-            text = "×"
+            text = "✕"
             textSize = 20f
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.TRANSPARENT)
-            minWidth = dp(44)
-            minHeight = dp(44)
-            minimumHeight = dp(44)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#C62828"))
+            }
+            minWidth = dp(48)
+            minHeight = dp(48)
+            minimumHeight = dp(48)
+            contentDescription = "Pop-up বন্ধ করুন"
             setOnClickListener { stopSelf() }
         }
         header.addView(title)
@@ -175,7 +179,6 @@ class PopupService : Service() {
         makeDragOrClick(smallerBtn) { changeSize(-1) }
         makeDragOrClick(biggerBtn) { changeSize(1) }
         makeDragOrClick(minimizeBtn) { minimize() }
-        makeDragOrClick(closeBtn) { stopSelf() }
         container.setOnTouchListener { _, event ->
             if (event.pointerCount >= 2) {
                 scaleDetector.onTouchEvent(event)

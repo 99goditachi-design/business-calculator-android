@@ -379,6 +379,21 @@
     color:#f3d67b;border-radius:10px;min-height:44px;padding:0 14px;
     font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap}
   .paybtn:active{transform:scale(.95)}
+
+  /* ===== 2.1: clean home, all options in Settings menu ===== */
+  .topbar{justify-content:flex-end}
+  .menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+  .menubtn{display:flex;align-items:center;gap:10px;text-align:left;
+    border:1px solid rgba(212,175,55,.30);border-radius:15px;min-height:58px;
+    background:linear-gradient(180deg,#1d1a10,#141109);color:var(--ink);
+    padding:10px 14px;font-size:16px;font-weight:800;cursor:pointer}
+  .menubtn:active{transform:scale(.97);background:var(--accent-soft)}
+  .menubtn .mi{font-size:22px}
+  .menubtn small{display:block;color:#9a9aa2;font-size:12px;font-weight:600}
+  .backbtn{border:1px solid rgba(212,175,55,.4);background:rgba(212,175,55,.10);
+    color:#f3d67b;border-radius:12px;min-height:48px;padding:0 18px;margin:2px 0 12px;
+    font-size:15.5px;font-weight:800;cursor:pointer}
+  .backbtn:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -386,22 +401,25 @@
 
 
   <div class="topbar">
-    <nav class="tabs" role="tablist" aria-label="হিসাবের ধরন">
-      <button class="tab" role="tab" aria-selected="true" data-view="calc"><span class="ic">🧮</span>ক্যালকুলেটর</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="profit"><span class="ic">📈</span>লাভ</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="discount"><span class="ic">🏷️</span>ছাড়</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="baki"><span class="ic">📒</span>বাকি</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="rate"><span class="ic">💱</span>রেট</button>
-    </nav>
-    <button class="digits" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><b id="digitSample">123</b><span id="digitLabel">English সংখ্যা</span></button>
-    <button class="digits popupStart" aria-label="সব অ্যাপের ওপরে ভাসমান Pop-up"><b>🪟</b><span>Pop-up</span></button>
     <button class="digits" id="folderToggle" aria-label="সেভ করা হিসাবের folder"><b>📁</b><span>সেভ হিসাব</span></button>
     <button class="digits" id="settingsToggle" aria-label="Settings"><b>⚙️</b><span>Settings</span></button>
   </div>
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <p class="buildstamp">Calculator 2.0 · Build 5</p>
+    <p class="buildstamp">Calculator 2.1 · Build 6</p>
+
+    <h3 class="setsec">🧮 সব হিসাবের option</h3>
+    <div class="menugrid">
+      <button class="menubtn" data-view="rate"><span class="mi">💱</span><span>রেট (SAR)<small>বাংলাদেশ / পাকিস্তান</small></span></button>
+      <button class="menubtn" data-view="profit"><span class="mi">📈</span><span>লাভ<small>profit হিসাব</small></span></button>
+      <button class="menubtn" data-view="discount"><span class="mi">🏷️</span><span>ছাড়<small>discount হিসাব</small></span></button>
+      <button class="menubtn" data-view="baki"><span class="mi">📒</span><span>বাকি<small>customer-এর বাকি</small></span></button>
+      <button class="menubtn" data-view="rate" data-scroll="split"><span class="mi">👥</span><span>ভাগের হিসাব<small>জনপ্রতি কত</small></span></button>
+      <button class="menubtn" id="digitToggle" aria-label="সংখ্যার ধরন বদলান"><span class="mi" id="digitSample">123</span><span>সংখ্যা<small id="digitLabel">English সংখ্যা</small></span></button>
+      <button class="menubtn popupStart"><span class="mi">🪟</span><span>Pop-up<small>সব অ্যাপের ওপরে</small></span></button>
+      <button class="menubtn" id="menuFolderBtn"><span class="mi">📁</span><span>সেভ হিসাব<small>folder খুলুন</small></span></button>
+    </div>
 
     <h3 class="setsec">🌐 Language / ভাষা</h3>
     <div class="langrow">
@@ -526,6 +544,7 @@
 
   <!-- Profit -->
   <section class="view" id="view-profit">
+    <button class="backbtn" type="button">← Settings-এ ফিরে যান</button>
     <div class="form-grid">
       <div class="card">
         <h2>লাভের হিসাব</h2>
@@ -553,6 +572,7 @@
 
   <!-- Discount -->
   <section class="view" id="view-discount">
+    <button class="backbtn" type="button">← Settings-এ ফিরে যান</button>
     <div class="form-grid">
       <div class="card">
         <h2>ছাড়ের হিসাব</h2>
@@ -577,6 +597,7 @@
 
   <!-- Baki -->
   <section class="view" id="view-baki">
+    <button class="backbtn" type="button">← Settings-এ ফিরে যান</button>
     <div class="form-grid">
       <div class="card">
         <h2>বাকির হিসাব</h2>
@@ -616,6 +637,7 @@
 
   <!-- Rate / money converter + split -->
   <section class="view" id="view-rate">
+    <button class="backbtn" type="button">← Settings-এ ফিরে যান</button>
     <div class="form-grid">
       <div class="card">
         <h2>💱 টাকার রেট</h2>
@@ -638,7 +660,7 @@
         <p class="note">উল্টো হিসাব: টাকা ÷ রেট = SAR। যেমন 10,000 টাকা পাঠাতে কত SAR লাগবে, calculator-এ ভাগ করলেই হবে।</p>
       </div>
       <div class="card">
-        <h2>👥 ভাগের হিসাব</h2>
+        <h2 id="splitTitle">👥 ভাগের হিসাব</h2>
         <p class="sub">মোট টাকা কয়জনে ভাগ করে দিলে জনপ্রতি কত পড়বে।</p>
         <div class="field"><label for="sTotal">মোট টাকা</label>
           <div class="inwrap"><span class="unit">৳</span><input id="sTotal" inputmode="decimal" placeholder="০" autocomplete="off"></div></div>
@@ -763,15 +785,33 @@
     toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
   }
 
-  /* ---------- Tabs ---------- */
-  var tabs = document.querySelectorAll(".tab");
-  tabs.forEach(function(t){
-    t.addEventListener("pointerdown", function(){ buzz();
-      tabs.forEach(function(x){ x.setAttribute("aria-selected","false"); });
-      t.setAttribute("aria-selected","true");
-      document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
-      document.getElementById("view-" + t.dataset.view).classList.add("active");
+  /* ---------- Settings menu navigation (all tools live in Settings) ---------- */
+  function showView(name){
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+    document.getElementById("view-" + name).classList.add("active");
+    window.scrollTo({top:0});
+  }
+  document.querySelectorAll(".menubtn[data-view]").forEach(function(t){
+    t.addEventListener("click", function(){ buzz();
+      document.getElementById("settingsPanel").hidden = true;
+      document.getElementById("folderPanel").hidden = true;
+      showView(t.dataset.view);
+      if(t.dataset.scroll === "split"){
+        setTimeout(function(){
+          document.getElementById("splitTitle").scrollIntoView({behavior:"smooth"});
+        }, 60);
+      }
     });
+  });
+  document.querySelectorAll(".backbtn").forEach(function(b){
+    b.addEventListener("click", function(){ buzz();
+      showView("calc");
+      document.getElementById("settingsPanel").hidden = false;
+      window.scrollTo({top:0});
+    });
+  });
+  document.getElementById("menuFolderBtn").addEventListener("click", function(){
+    buzz(); toggleFolder(true);
   });
 
   /* ---------- Digit toggle ---------- */
@@ -1568,6 +1608,7 @@
     clearSelection();
     if(!folderPanel.hidden){
       document.getElementById("settingsPanel").hidden = true;
+      showView("calc");
       renderSaved();
       window.scrollTo({top:0, behavior:"smooth"});
     }
@@ -1607,7 +1648,7 @@
   document.getElementById("settingsToggle").addEventListener("pointerdown", function(e){
     e.preventDefault(); buzz();
     settingsPanel.hidden = !settingsPanel.hidden;
-    if(!settingsPanel.hidden) folderPanel.hidden = true;
+    if(!settingsPanel.hidden){ folderPanel.hidden = true; showView("calc"); }
   });
   document.getElementById("settingsClose").addEventListener("click", function(){
     settingsPanel.hidden = true;
