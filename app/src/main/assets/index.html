@@ -407,7 +407,7 @@
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <p class="buildstamp">Calculator 2.1 · Build 6</p>
+    <p class="buildstamp">Calculator 2.2 · Build 7</p>
 
     <h3 class="setsec">🧮 সব হিসাবের option</h3>
     <div class="menugrid">
@@ -459,6 +459,7 @@
     <button class="setbtn" id="syncSignup" hidden>নতুন Account বানান</button>
     <button class="setbtn" id="syncLogin" hidden>Login করুন</button>
     <button class="setbtn" id="syncNow" hidden>এখনই Sync করুন</button>
+    <button class="setbtn" id="syncRestore" hidden>🔄 Online থেকে হিসাব আনুন</button>
     <details class="gmail-more">
       <summary>আরও (setup / backup)</summary>
       <p class="sub" style="margin-top:10px">☁️ Gmail Backup — মেইলে হিসাব পাঠানো / ফিরিয়ে আনা</p>
@@ -1760,7 +1761,7 @@
   };
   var syncConfig = Object.assign({}, DEFAULT_SYNC_CONFIG);
   var syncAuth = null, syncIdToken = "", syncTokenExp = 0;
-  var applyingSync = false, syncTimer = null;
+  var applyingSync = false, syncTimer = null, cloudChecked = false;
   try {
     var storedSyncConfig = JSON.parse(localStorage.getItem("bc_sync_config") || "{}");
     /* "আরও (setup/backup)" override wins, but empty saved values
@@ -1787,6 +1788,8 @@
     var loggedIn = !!(syncAuth && syncAuth.email);
     document.getElementById("gmailForm").hidden = loggedIn;
     document.getElementById("syncLogout").hidden = !loggedIn;
+    document.getElementById("syncRestore").hidden = !loggedIn;
+    document.getElementById("syncNow").hidden = !loggedIn;
   }
   function collectState(){
     var fields = {};
@@ -1865,8 +1868,84 @@
       encodeURIComponent(syncAuth.uid) +
       "?key=" + encodeURIComponent(syncConfig.apiKey);
   }
+  function itemKey(it){ return [it.name||"", it.expr||"", it.val, it.at||""].join("|"); }
+  function dueKey(d){ return [d.name||"", d.due, d.at||d.date||""].join("|"); }
+  function mergeCloud(data){
+    /* Union merge: cloud records are NEVER lost to an empty/newer local.
+       Local-only records are kept too. Returns cloud saved count. */
+    if(!data || data.app !== "Personal Calculator") return -1;
+    try { localStorage.setItem("bc_backup_before_restore",
+      JSON.stringify(collectState())); } catch(e) {}
+    var cloudSaved = Array.isArray(data.saved) ? data.saved.filter(function(it){
+      return it && typeof it.name === "string" &&
+        typeof it.expr === "string" && isFinite(it.val);
+    }) : [];
+    var seen = {};
+    savedSums.forEach(function(it){ seen[itemKey(it)] = true; });
+    cloudSaved.forEach(function(it){
+      if(!seen[itemKey(it)]){ savedSums.push(it); seen[itemKey(it)] = true; }
+    });
+    savedSums = savedSums.slice(0, 200);
+    var cloudDues = Array.isArray(data.dues) ? data.dues.filter(function(d){
+      return d && typeof d.name === "string" && isFinite(d.due);
+    }) : [];
+    var dseen = {};
+    dues.forEach(function(d){ dseen[dueKey(d)] = true; });
+    cloudDues.forEach(function(d){
+      if(!dseen[dueKey(d)]){ dues.push(d); dseen[dueKey(d)] = true; }
+    });
+    if(!history.length && Array.isArray(data.history))
+      history = data.history.filter(function(h){
+        return h && typeof h.expr === "string" && isFinite(h.val);
+      }).slice(0, 12);
+    if(!memoryVal && isFinite(data.memory)) memoryVal = data.memory;
+    if(data.fields) FIELD_IDS.forEach(function(id){
+      var el = document.getElementById(id);
+      if(typeof data.fields[id] === "string" && data.fields[id] && !el.value)
+        el.value = data.fields[id];
+    });
+    applyingSync = true;
+    saveHistory(); saveMemory(); saveDues(); saveSaved();
+    renderCalc(); renderHist(); renderMemory(); renderSaved();
+    calcProfit(); calcDiscount(); calcBaki(); renderDue(); calcRate(); calcSplit();
+    applyingSync = false;
+    return cloudSaved.length;
+  }
+  async function fetchCloud(){
+    var token = await ensureToken();
+    var res = await fetch(docUrl(), {headers:{"Authorization":"Bearer " + token}});
+    if(res.status === 404) return null;
+    var doc = await res.json();
+    if(!res.ok) throw new Error(doc.error && doc.error.message || "download failed");
+    var raw = doc.fields && doc.fields.data && doc.fields.data.stringValue;
+    if(!raw) return null;
+    var data = JSON.parse(raw);
+    var f = doc.fields || {};
+    data.__cloudUpdated = parseInt(
+      (f.updatedAt && (f.updatedAt.integerValue || f.updatedAt.stringValue)) || "0", 10) || 0;
+    return data;
+  }
+  function localIsEmpty(){
+    return !savedSums.length && !dues.length && !history.length;
+  }
   async function uploadSync(){
     if(!syncReady()) return;
+    /* NEVER overwrite cloud before checking it this session, and never
+       upload an empty local over a non-empty cloud. */
+    if(!cloudChecked || localIsEmpty()){
+      var cloud = await fetchCloud();
+      cloudChecked = true;
+      if(cloud){
+        var cloudCount = Array.isArray(cloud.saved) ? cloud.saved.length : 0;
+        var cloudDues = Array.isArray(cloud.dues) ? cloud.dues.length : 0;
+        if(localIsEmpty() && (cloudCount || cloudDues)){
+          var n = mergeCloud(cloud);
+          syncStatus("Online থেকে " + n + "টা সেভ হিসাব এসেছে: " + syncAuth.email);
+          return;
+        }
+        if(cloudCount || cloudDues) mergeCloud(cloud);
+      }
+    }
     var token = await ensureToken();
     var t = localUpdated() || Date.now();
     var res = await fetch(docUrl(), {
@@ -1884,35 +1963,26 @@
     }
     syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব হিসাব online save আছে।");
   }
-  async function downloadSync(){
+  async function downloadSync(force){
     if(!syncReady()) return false;
-    var token = await ensureToken();
-    var res = await fetch(docUrl(), {
-      headers:{"Authorization":"Bearer " + token}
-    });
-    if(res.status === 404) return false;
-    var doc = await res.json();
-    if(!res.ok) throw new Error(doc.error && doc.error.message || "download failed");
-    var fields = doc.fields || {};
-    var cloudUpdated = parseInt(
-      (fields.updatedAt && (fields.updatedAt.integerValue || fields.updatedAt.stringValue)) || "0", 10) || 0;
-    var raw = fields.data && fields.data.stringValue;
-    if(!raw) return false;
-    if(cloudUpdated >= localUpdated()){
-      if(applyState(JSON.parse(raw))){
-        setLocalUpdated(cloudUpdated);
-        syncStatus("Sync হয়েছে: " + syncAuth.email + " — সব হিসাব চলে এসেছে।");
-        return true;
-      }
-    }
-    return false;
+    var cloud = await fetchCloud();
+    cloudChecked = true;
+    if(!cloud) return false;
+    /* Cloud-first restore: merge regardless of timestamps. A fresh
+       install touching a field before login must not block restore. */
+    var n = mergeCloud(cloud);
+    if(n < 0) return false;
+    if(cloud.__cloudUpdated) setLocalUpdated(Math.max(localUpdated(), cloud.__cloudUpdated));
+    syncStatus("Online থেকে " + n + "টা সেভ হিসাব এসেছে: " + syncAuth.email +
+      " — মোট এখন " + savedSums.length + "টা।");
+    return true;
   }
   async function syncAfterLogin(isNew){
     syncStatus("Sync হচ্ছে...");
     try {
-      var got = isNew ? false : await downloadSync();
+      cloudChecked = false;
+      var got = await downloadSync(true);
       if(!got) await uploadSync();
-      else syncStatus("Login হয়েছে: " + syncAuth.email + " — সব হিসাব চলে এসেছে।");
     } catch(e) {
       syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট আর setup দেখুন।");
     }
@@ -2020,9 +2090,19 @@
     if(!syncReady()){ syncStatus("আগে setup আর Login করুন।"); return; }
     syncAfterLogin(false);
   });
+  document.getElementById("syncRestore").addEventListener("click", function(){
+    buzz();
+    if(!syncReady()){ syncStatus("আগে Gmail দিয়ে Login করুন sir।"); return; }
+    syncStatus("Online থেকে হিসাব আনা হচ্ছে...");
+    downloadSync(true).then(function(got){
+      if(!got) syncStatus("Online-এ এই Gmail-এর কোনো হিসাব পাওয়া যায়নি sir — ঠিক Gmail দিয়ে login করেছেন কিনা দেখুন।");
+    }).catch(function(e){
+      syncStatus("হিসাব আনা যায়নি: " + e.message + " — ইন্টারনেট দেখুন।");
+    });
+  });
   document.getElementById("syncLogout").addEventListener("click", function(){
     buzz();
-    syncAuth = null; syncIdToken = "";
+    syncAuth = null; syncIdToken = ""; cloudChecked = false;
     try { localStorage.removeItem("bc_sync_auth"); } catch(e) {}
     updateGmailUI();
     syncStatus("Logout হয়েছে। হিসাব এই ফোনেই আছে, online sync বন্ধ।");
@@ -2030,8 +2110,8 @@
   updateGmailUI();
   if(syncReady()){
     syncStatus("Login করা আছে: " + syncAuth.email + " — হিসাব online-এ সেভ হচ্ছে।");
-    downloadSync().then(function(got){
-      if(!got) return uploadSync();
+    downloadSync(true).then(function(got){
+      if(!got && !localIsEmpty()) return uploadSync();
     }).catch(function(e){
       syncStatus("Sync হয়নি: " + e.message + " — ইন্টারনেট দেখুন।");
     });
