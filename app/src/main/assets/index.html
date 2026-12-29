@@ -394,6 +394,41 @@
     color:#f3d67b;border-radius:12px;min-height:48px;padding:0 18px;margin:2px 0 12px;
     font-size:15.5px;font-weight:800;cursor:pointer}
   .backbtn:active{transform:scale(.96)}
+
+  /* ===== 2.4 MIUI-style home (main app only; pop-up unchanged) ===== */
+  body:not(.popup){background:#000}
+  body:not(.popup) .wrap{padding:34px 12px 14px}
+  body:not(.popup) .topbar{justify-content:flex-end;gap:4px;margin-bottom:2px}
+  body:not(.popup) .digits{background:none;border:0;box-shadow:none;min-width:48px;min-height:48px;padding:4px}
+  body:not(.popup) .digits b{font-size:21px}
+  body:not(.popup) .digits span{display:none}
+  body:not(.popup) #hist{max-height:150px}
+  body:not(.popup) #hist li{border-bottom:0}
+  body:not(.popup) #hist button{justify-content:flex-end;gap:8px;min-height:36px;height:auto;padding:5px 6px}
+  body:not(.popup) #hist .h-expr{flex:none;text-align:right;color:#8e8e93;font-size:16.5px;font-weight:500}
+  body:not(.popup) #hist .h-val{color:#8e8e93;font-size:16.5px;font-weight:500}
+  body:not(.popup) #hist button:active{background:#1c1c1e;border-radius:10px}
+  body:not(.popup) #histTotal{color:#636366}
+  body:not(.popup) #histEmpty{color:#48484a;text-align:right}
+  body:not(.popup) .display{background:none;border:0;box-shadow:none;border-radius:0;padding:8px 8px 4px;min-height:104px}
+  body:not(.popup) .expr{color:#8e8e93;font-size:20px}
+  body:not(.popup) .result{font-size:clamp(52px,15vw,72px);font-weight:500;color:#fff;text-shadow:none}
+  body:not(.popup) .savebtn{border:0;background:none;color:#ff7a1a;padding:6px 4px;letter-spacing:0}
+  body:not(.popup) #countBadge{background:#2c2c2e;color:#ff7a1a;box-shadow:none}
+  body:not(.popup) .memrow{margin-top:4px;gap:2px}
+  body:not(.popup) .memkey{background:none;border:0;box-shadow:none;color:#ff7a1a;min-height:44px;font-size:17px;font-weight:600;border-radius:12px}
+  body:not(.popup) .memkey:active{background:#1c1c1e}
+  body:not(.popup) .memval{color:#636366;font-size:13.5px}
+  body:not(.popup) .utilrow{margin-top:2px}
+  body:not(.popup) .utilkey,body:not(.popup) .scikey{background:#1c1c1e;border:0;color:#ff7a1a;border-radius:14px;min-height:42px;font-size:14px;box-shadow:none}
+  body:not(.popup) .scikey{color:#e5e5ea}
+  body:not(.popup) .utilkey.on{background:#ff7a1a;color:#fff}
+  body:not(.popup) .pad{gap:10px;margin-top:10px}
+  body:not(.popup) .key{background:#1c1c1e;border:0;border-radius:18px;min-height:72px;font-size:29px;font-weight:500;color:#fff;box-shadow:none}
+  body:not(.popup) .key.op,body:not(.popup) .key.clear{color:#ff7a1a;background:#1c1c1e}
+  body:not(.popup) .key.eq{background:#ff7a1a;color:#fff;box-shadow:none;font-size:34px}
+  body:not(.popup) .key:active{background:#2c2c2e}
+  body:not(.popup) .key.eq:active{background:#ff8f3d;filter:none}
 </style>
 </head>
 <body>
@@ -407,7 +442,7 @@
 
   <div class="card settings-panel" id="settingsPanel" hidden>
     <h2>⚙️ Settings</h2>
-    <p class="buildstamp">Calculator 2.3 · Build 8</p>
+    <p class="buildstamp">Calculator 2.4 · Build 9</p>
 
     <h3 class="setsec">🧮 সব হিসাবের option</h3>
     <div class="menugrid">
@@ -986,14 +1021,18 @@
     renderCalc();
   }
   function buildPad(){
-    var keys = ["AC","⌫","%","÷","7","8","9","×","4","5","6","-","1","2","3","+","00","0",".","="];
+    var isPopup = document.body.classList.contains("popup");
+    var keys = ["AC","⌫","%","÷","7","8","9","×","4","5","6","-","1","2","3","+", isPopup ? "00" : "⇄","0",".","="];
     var pad = document.getElementById("pad"); pad.innerHTML = "";
     keys.forEach(function(k){
       var b = document.createElement("button");
-      b.className = "key" + (k === "=" ? " eq" : "÷×-+%".indexOf(k) >= 0 ? " op" : k === "AC" || k === "⌫" ? " clear" : "");
-      b.textContent = localize(k);
+      b.className = "key" + (k === "=" ? " eq" : "÷×-+%⇄".indexOf(k) >= 0 ? " op" : k === "AC" || k === "⌫" ? " clear" : "");
+      b.textContent = k === "-" ? "−" : localize(k);
       b.setAttribute("aria-label", k);
-      b.addEventListener("pointerdown", function(e){ e.preventDefault(); buzz(); press(k); });
+      b.addEventListener("pointerdown", function(e){ e.preventDefault(); buzz();
+        if(k === "⇄"){ document.getElementById("settingsPanel").hidden = true;
+          document.getElementById("folderPanel").hidden = true; showView("rate"); return; }
+        press(k); });
       pad.appendChild(b);
     });
   }
